@@ -9,6 +9,7 @@ repo stands in for the upstream, so there is no network) and checks what a user 
 Only meaningful in the template repo; a bootstrapped project skips it (and bootstrap deletes it). Every git call names its
 cwd and GIT_CEILING_DIRECTORIES keeps git inside the temp dirs (TD-021)."""
 import json
+import re
 import os
 import shutil
 import subprocess
@@ -97,6 +98,17 @@ class Fast(Smoke, unittest.TestCase):
         self.assertGreater(len(listed), 100)
         self.assertTrue(any(x.endswith(" scripts/gate.py") for x in listed))
         self.assertFalse(any(x.endswith(" README.md") or x.endswith(" docs/BACKLOG.md") for x in listed))  # bootstrap rewrote them
+
+    def test_ci_steps_only_run_files_that_exist(self):
+        """homebrain-learnings I (criteria 19-20): bootstrap deletes the smoke test and must drop its CI step too."""
+        self.assertEqual(self.boot.returncode, 0, self.boot.stderr[-800:])
+        wf = open(os.path.join(self.proj, ".github", "workflows", "ci.yml"), encoding="utf-8").read()
+        self.assertNotIn("test_new_project_smoke", wf)
+        missing = [p for p in re.findall(r"(?<![\w/.])((?:scripts|\.factory/tests)/[\w./-]+\.(?:py|sh))", wf)
+                   if not os.path.isfile(os.path.join(self.proj, p))]
+        missing += [m for m in re.findall(r"-m unittest(?: -\w+)* (test_\w+)", wf)
+                    if not os.path.isfile(os.path.join(self.proj, ".factory", "tests", m + ".py"))]
+        self.assertEqual(missing, [])
 
     def test_dashboard_has_no_template_owned_flags_or_setup_noise(self):
         r = sh([sys.executable, "scripts/dashboard.py"], self.proj, self.env)

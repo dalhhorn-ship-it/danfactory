@@ -1,6 +1,6 @@
 # PRD: Template tooling fixes from homebrain
 
-> Status: draft · Owner: product-manager · Backlog: Unplanned / UPS-2
+> Status: approved · 2026-11-29 · by user in chat · Owner: product-manager · Backlog: Unplanned / UPS-2
 
 ## Problem
 Homebrain (a real project built with this template, ref a071ccff) hit five tooling gaps. Projects whose tests run on Vitest or another JUnit runner cannot admit acceptance tests, so every slice landing fails with `test-not-admitted`. Leftover unadmitted tests from one mission failed every landing in the next (about 20 min lost). When an approved PRD changes behaviour, there is no clean way to retire a locked test. A failing land shows only the last 8 gate lines. Cross-cutting work with no slice row has no landing path. Landing also reruns the 110–150 s template self-test suite every time.

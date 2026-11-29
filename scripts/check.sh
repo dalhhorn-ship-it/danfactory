@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 python3 -m json.tool factory.json >/dev/null
 python3 -m json.tool .claude/settings.json >/dev/null
 python3 scripts/docs_index.py --check
+# GitHub cannot run an unparsable workflow: every run fails at once with no jobs (homebrain-learnings G)
+[ -f scripts/check_workflows.py ] && python3 scripts/check_workflows.py
 # Tests must never change the real repo's git config (TD-021: a test that copied a git worktree shared its config; fixed,
 # run_tests.py also names the set). Snapshot it, restore it and fail loudly if touched.
 GITCFG="$(git rev-parse --git-common-dir 2>/dev/null)/config"

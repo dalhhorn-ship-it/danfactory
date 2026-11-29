@@ -72,7 +72,7 @@
 | docs/policies/runner.md | 42 | Part of the autonomy pack (ADR 0011). A new… — sections: Start a run:7, What a run does:15, Parallel fixers and…:26, Caps:39 |
 | docs/policies/security.md | 32 | Secure defaults always; guards block known… |
 | docs/policies/template-maintenance.md | 11 | How a checkout is recognised as the template… |
-| docs/policies/testing-and-metrics.md | 28 | Fast feedback is a feature. Measure test time,… |
+| docs/policies/testing-and-metrics.md | 30 | Fast feedback is a feature. Measure test time,… |
 | docs/policies/token-economy.md | 35 | Spend tokens on decisions, not on moving… |
 | docs/specs/_TEMPLATE.md | 33 | PRD: <feature name> |
 | docs/specs/agent-eval-harness.md | 104 | PRD: Agent eval harness (behavioural evals for… — sections: Problem:5, Goal and success…:8, Users and user stories:11, Scope:18, Non-goals:41, Acceptance criteria:50, UX / behaviour notes:65, Risks and assumptions:71, Effort and sequencing:80, Open questions:86, Decisions (user,…:94, Spike findings…:98 |

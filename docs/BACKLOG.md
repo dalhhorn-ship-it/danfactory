@@ -47,7 +47,7 @@ Roadmap tab: item order here is the proposed sequence (numbered 1..N across both
 - [ ] MISSION-6 Optional watchdog resume (opt-in schedule) (docs/specs/mission-autopilot.md) (S) (after: MISSION-2) #foundation
 
 ## Unplanned
-- [ ] UPS-2 Upstream from homebrain: JUnit-aware admit, acceptance supersede, pending-test report, land failure detail, main-agent landing (docs/specs/homebrain-learnings.md, draft: needs the user's approval) (M) #quality
+- [~] UPS-2 Upstream from homebrain: JUnit-aware admit, acceptance supersede, pending-test report, land failure detail, main-agent landing (docs/specs/homebrain-learnings.md) (M) #quality
 - [x] GATE-2 Gate warnings that mean something: Refs anywhere, auto-Refs hook, no review needed for docs/merges, advisory review is info (docs/specs/gate-warning-noise.md) (S) #quality
 - [x] NEW-1 Template ref recorded so the autonomy pack installs in new projects (TD-022) (docs/specs/new-project-readiness.md) (S) #quality
 - [x] NEW-2 Template-owned files and setup items are not project noise (docs/specs/new-project-readiness.md) (S) #quality
