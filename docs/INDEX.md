@@ -49,7 +49,7 @@
 | docs/missions/_TEMPLATE.md | 25 | Copy to docs/missions/<slug>.md with `python3… |
 | docs/operating-model/AGENT-ROUTING.md | 102 | Which agent gets involved when. The main agent… — sections: Principles:5, By moment:12, Verification ladder…:45, Tie-breakers…:56, Path rosters…:69, Parallel build:85, Changelog:95 |
 | docs/operating-model/DECISION-TREE.md | 78 | Picks the operating model for a goal. Version… |
-| docs/operating-model/LEARNINGS.md | 80 | Append-only log written by `retro`. Each entry… — sections: Entries:14 |
+| docs/operating-model/LEARNINGS.md | 83 | Append-only log written by `retro`. Each entry… — sections: Entries:14 |
 | docs/operating-model/paths/adopt-existing.md | 59 | Bringing an existing build (Lovable, Bolt, v0,… |
 | docs/operating-model/paths/automation-script.md | 25 | Glue code, integrations, scheduled jobs, bots,… |
 | docs/operating-model/paths/data-spreadsheet.md | 32 | Spreadsheets, financial/data models,… |
@@ -87,7 +87,7 @@
 | docs/specs/fast-checks-and-guard-gaps.md | 29 | PRD: Fast template checks, PRD-guard gaps,… |
 | docs/specs/gate-warning-noise.md | 18 | PRD: Gate warnings that mean something |
 | docs/specs/gated-autonomy.md | 145 | PRD: Gated autonomy (a path from supervised… — sections: Problem:5, Goal and success…:39, Users and user stories:44, Scope:51, Non-goals:70, Acceptance criteria:78, UX / behaviour notes:99, Risks and assumptions:105, Effort and sequencing:113, Decisions (user,…:138 |
-| docs/specs/homebrain-learnings.md | 63 | PRD: Template tooling fixes from homebrain |
+| docs/specs/homebrain-learnings.md | 69 | PRD: Template tooling fixes from homebrain |
 | docs/specs/mission-autopilot.md | 81 | PRD: Mission autopilot (one approval, then… — sections: Problem:5, Goal and success…:8, Users and user stories:13, Scope:19, Non-goals:29, Acceptance criteria:36, UX / behaviour notes:50, Risks and assumptions:55, Effort and sequencing:63, Open questions:73, Decisions (user,…:78 |
 | docs/specs/new-project-readiness.md | 30 | PRD: New-project readiness |
 | docs/specs/prd-write-guard.md | 39 | PRD: PRD write guard (enforce "no approved… |

@@ -14,7 +14,9 @@ Serves the GOAL.md quality-gate outcome: a project on any test runner lands slic
 - As the main agent, I want a sanctioned landing path for work with no slice row.
 
 ## Scope
-Features A to E, each its own slice (below). F is a non-goal.
+Features A to E and G, each its own slice (below). F is a non-goal.
+
+**G (urgent, a bug fix).** `.github/workflows/ci.yml` line 25 has an unquoted `: ` in a step name, so GitHub can't parse the file and every Actions run fails at once with no jobs. That restores the CI from NEW-3, so it could go ahead as a bug fix before the rest of this PRD.
 
 ## Non-goals
 - F (landing fast path in project mode, homebrain TD-019): needs design first (which smoke subset, how CI covers the rest, how to avoid hiding template breakage). Proposed as a separate later item after a short design note.
@@ -46,6 +48,10 @@ Features A to E, each its own slice (below). F is a non-goal.
 12. Given `--into` is a protected branch, when run with `--main-agent`, then it refuses.
 13. Given a successful land, then the output includes `Landed-By: main-agent`.
 
+**G. Workflows parse**
+14. Given the step name on `.github/workflows/ci.yml` line 25 is quoted, when the file is parsed as YAML, then it loads, and GitHub runs the `ci` jobs.
+15. Given any `.github/workflows/*.yml` that does not parse, when `bash scripts/check.sh` runs, then it fails and names the file and line. The check needs no PyYAML: use the standard library, or skip it with a note when PyYAML is missing.
+
 ## UX / behaviour notes
 Output is plain text, as for the existing commands. `--main-agent` without a slice row is the escape hatch. Adding a row to the slice table (AGENT-ROUTING.md Parallel build step 6) stays the preferred path.
 
@@ -54,7 +60,7 @@ Output is plain text, as for the existing commands. `--main-agent` without a sli
 - `--main-agent` could bypass review habits. Mitigation: it skips only ownership and is recorded.
 
 ## Effort and sequencing
-Technical foundation, all in scripts/. Order: A (M, unblocks everything), D (S), B (S), C (S), E (S). F is a later item (M or L, needs design).
+Technical foundation, all in scripts/. Order: G first (XS, CI is broken today), then A (M, unblocks everything), D (S), B (S), C (S), E (S). F is a later item (M or L, needs design).
 
 ## Open questions
 1. Should `supersede` also delete the test file, or leave it for the PRD's slice?

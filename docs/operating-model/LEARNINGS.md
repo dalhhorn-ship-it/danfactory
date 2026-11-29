@@ -78,3 +78,6 @@ About 15 of 60 continuations went on no-op turns that only waited for subagents;
 
 ### 2026-11-29 — Cross-cutting slices have no owner row  [all] [tooling] [upstream] (from homebrain)
 Release/audit work and acceptance admissions were refused by `slices.py land` on ownership; the main agent committed them after a passing `gate.py`. AGENT-ROUTING.md Parallel build step 6: give such work a slice row, or run gate.py before a direct commit. `land --main-agent`, failing-check output on a failed land, and `acceptance.py supersede` are proposed (homebrain-learnings B, D, E).
+
+### 2026-11-29 — An unparsable workflow fails CI silently  [all] [tooling] [upstream] (from homebrain)
+An unquoted `: ` in a step name in .github/workflows/ci.yml made the file invalid YAML, so every Actions run failed at once with no jobs (each run named after the file path, not "ci"). In homebrain the fix was quoting the name (c048efc). Here the write guard blocks `.github/` and `scripts/` without approval, so the fix and a check in check.sh that every workflow parses are part G of docs/specs/homebrain-learnings.md, marked urgent.
