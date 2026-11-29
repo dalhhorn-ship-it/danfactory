@@ -49,7 +49,7 @@
 | docs/missions/_TEMPLATE.md | 25 | Copy to docs/missions/<slug>.md with `python3… |
 | docs/operating-model/AGENT-ROUTING.md | 102 | Which agent gets involved when. The main agent… — sections: Principles:5, By moment:12, Verification ladder…:45, Tie-breakers…:56, Path rosters…:69, Parallel build:85, Changelog:95 |
 | docs/operating-model/DECISION-TREE.md | 78 | Picks the operating model for a goal. Version… |
-| docs/operating-model/LEARNINGS.md | 83 | Append-only log written by `retro`. Each entry… — sections: Entries:14 |
+| docs/operating-model/LEARNINGS.md | 62 | Append-only log written by `retro`. Each entry… — sections: Entries:14 |
 | docs/operating-model/paths/adopt-existing.md | 59 | Bringing an existing build (Lovable, Bolt, v0,… |
 | docs/operating-model/paths/automation-script.md | 25 | Glue code, integrations, scheduled jobs, bots,… |
 | docs/operating-model/paths/data-spreadsheet.md | 32 | Spreadsheets, financial/data models,… |
