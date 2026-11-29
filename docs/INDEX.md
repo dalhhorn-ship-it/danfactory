@@ -88,6 +88,7 @@
 | docs/specs/gate-warning-noise.md | 18 | PRD: Gate warnings that mean something |
 | docs/specs/gated-autonomy.md | 145 | PRD: Gated autonomy (a path from supervised… — sections: Problem:5, Goal and success…:39, Users and user stories:44, Scope:51, Non-goals:70, Acceptance criteria:78, UX / behaviour notes:99, Risks and assumptions:105, Effort and sequencing:113, Decisions (user,…:138 |
 | docs/specs/homebrain-learnings.md | 78 | PRD: Template tooling fixes from homebrain — sections: Problem:5, Goal and success…:8, Users and user stories:11, Scope:16, Non-goals:21, Acceptance criteria:27, UX / behaviour notes:64, Risks and assumptions:67, Effort and sequencing:71, Open questions:74 |
+| docs/specs/local-poc-path.md | 66 | PRD: Local POC path (`poc-local`) |
 | docs/specs/mission-autopilot.md | 81 | PRD: Mission autopilot (one approval, then… — sections: Problem:5, Goal and success…:8, Users and user stories:13, Scope:19, Non-goals:29, Acceptance criteria:36, UX / behaviour notes:50, Risks and assumptions:55, Effort and sequencing:63, Open questions:73, Decisions (user,…:78 |
 | docs/specs/new-project-readiness.md | 30 | PRD: New-project readiness |
 | docs/specs/prd-write-guard.md | 39 | PRD: PRD write guard (enforce "no approved… |
