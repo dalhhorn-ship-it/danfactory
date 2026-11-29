@@ -17,7 +17,9 @@ scope_out: <what it must not touch>
 <!-- mission:end -->
 
 ## Brief
-<the brief as posted in chat: request, plan of attack (phases and agents), scope in and out, feature cap, caps; it ends "Reply go to start.">
+<the brief as posted in chat: request, plan of attack (phases and agents), scope in and out, feature cap (new + carried-over PRDs), caps; it ends "Reply go to start.">
+
+Carry-over PRDs (unfinished work from an earlier mission, renamed `<slug>-*`; each uses a feature slot): <none | list>
 
 ## Decision log
 <!-- one line each: `- YYYY-MM-DD Assumption: ...` or `- YYYY-MM-DD Parked: ...` -->

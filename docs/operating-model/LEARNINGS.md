@@ -57,3 +57,24 @@ Pilot 2 (evals/spikes/pilot-semverlite/): the fixer runner passed every unit tes
 
 ### 2026-11-14 — Parallelise the template's own tests by process, with per-task TMPDIR  [all] [practice]
 `check.sh` took ~139 s (172 s summed test time; one adopt test alone 60 s because it runs a whole nested check) against the 120 s budget. `scripts/run_tests.py` runs one process per test class and the slowest tests first: about 65 s on 4 CPUs, same 490 tests, none skipped. Giving each task its own `TMPDIR` also stopped the ~35,000 leaked /tmp/tmp* directories, and a hermetic `GIT_CONFIG_GLOBAL` removed dependence on the developer's signing config. Load exposed a timing-sensitive runner test (`test_runner.Parallel*`, a real race in the thread-based fixer, see AUTO-8); those classes now run alone after the pool. Mistake to avoid: `find /tmp -name 'tmp*'` also matches `/tmp` itself.
+
+### 2026-11-29 — Acceptance admit ignored JUnit runners  [software-product] [tooling] [upstream] (from homebrain)
+With a Vitest `acceptance.command`, `acceptance.py map/admit` scanned only Python files, said "nothing to admit", and every slice failed `test-not-admitted`; `--reference-dir` is not seen by vitest. Changed: docs/policies/merge-gate.md documents the `cd "${ACCEPTANCE_REFERENCE:-.}"` command pattern and the gap; the scan fix (JUnit ids under `<slug>/`, criterion from `cN:` names) is proposed in docs/specs/homebrain-learnings.md (A), waiting for approval.
+
+### 2026-11-29 — Template self-tests must be hermetic in a project copy  [all] [tooling] [upstream] (from homebrain)
+In a project made from the template, guard tests read the real repo (an active mission's branch safety blocked `git push -n origin main`), test_pack's snapshot carried the project's build/lint/test commands, and test_size asserted template-only alerts. Changed: .factory/tests/test_guard_security.py uses an empty temp project (made lazily, not at import: the runner imports modules in the parent), test_pack.py blanks factory.json commands in the snapshot, test_size.py checks the alerts only in template mode.
+
+### 2026-11-29 — A go word can't travel in a handoff note  [all] [practice] [upstream] (from homebrain)
+A session wrote the user's mission go into .factory/HANDOFF.md; the next session's `mission.py start` was rightly blocked as unverified approval. docs/policies/mission.md now says the go must be typed in the session that runs `start`; a note may carry the brief, never the go.
+
+### 2026-11-29 — Carry-over PRDs count toward the feature cap  [all] [practice] [upstream] (from homebrain)
+Approval "by mission <old>" ends with that mission, so a follow-up needed `<newslug>-*` carry-over PRDs and a cap of 3 was too small (5 used). docs/policies/mission.md and docs/missions/_TEMPLATE.md: size the cap as new + carried-over PRDs and list the carry-overs in the brief.
+
+### 2026-11-29 — Leftover acceptance tests block every later landing  [all] [tooling] [upstream] (from homebrain)
+18 never-admitted tests from mission 1 made every `slices.py land` in mission 2 fail `test-not-admitted` (~20 min lost). docs/policies/mission.md: before a mission stops, admit or retire pending tests and list leftovers in the report. A report section that flags them is proposed (homebrain-learnings C).
+
+### 2026-11-29 — Waiting by ending turns burns continuations  [all] [budget] [upstream] (from homebrain)
+About 15 of 60 continuations went on no-op turns that only waited for subagents; each land gate took ~2.5 min because check.sh reruns the template self-tests (110–150 s). docs/policies/mission.md and AGENT-ROUTING.md (1.4.1): wait with one bounded foreground loop on a git/file condition. The project-mode fast land gate needs design (TD-026).
+
+### 2026-11-29 — Cross-cutting slices have no owner row  [all] [tooling] [upstream] (from homebrain)
+Release/audit work and acceptance admissions were refused by `slices.py land` on ownership; the main agent committed them after a passing `gate.py`. AGENT-ROUTING.md Parallel build step 6: give such work a slice row, or run gate.py before a direct commit. `land --main-agent`, failing-check output on a failed land, and `acceptance.py supersede` are proposed (homebrain-learnings B, D, E).

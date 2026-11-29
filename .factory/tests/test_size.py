@@ -14,6 +14,8 @@ sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import dashboard  # noqa: E402
 import gate  # noqa: E402
 from obs import size, tab_hotspots  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, ".claude", "hooks"))
+from _common import template_mode  # noqa: E402
 
 ENV = dict(os.environ, GIT_AUTHOR_NAME="tester", GIT_AUTHOR_EMAIL="x@example.com",
            GIT_COMMITTER_NAME="tester", GIT_COMMITTER_EMAIL="x@example.com")
@@ -213,7 +215,8 @@ class TestOnThisRepo(unittest.TestCase):
         d = dashboard.collect()
         self.assertIn("| Size |", dashboard.summary(d))
         self.assertEqual([a for a in d["metrics"]["alerts"] if a.startswith("Size:")], d["hotspots"]["size"]["alerts"])
-        self.assertTrue(d["hotspots"]["size"]["alerts"])
+        if template_mode(ROOT):  # the template's own big files raise alerts; a project copy may have none
+            self.assertTrue(d["hotspots"]["size"]["alerts"])
 
     def test_factory_json_ships_the_defaults(self):
         with open(os.path.join(ROOT, "factory.json"), encoding="utf-8") as fh:

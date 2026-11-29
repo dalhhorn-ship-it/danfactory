@@ -89,8 +89,11 @@ Works in every build mode, and for missions (docs/decisions/0012-mission-autopil
 3. **Own your files.** A developer edits only its Owns paths and replies `PARTIAL — cross-slice request: <path>: <change>` for anything else. Slices never commit docs/INDEX.md or docs/knowledge-graph.json.
 4. **Land one at a time.** `python3 scripts/slices.py land <branch> --map <design.md> --slice <id> --into <integration>`: ownership check, rebase if the base moved, regenerate the index, gate, `merge --ff-only`. A failure means not merged; fix the slice or hand the cross-slice request to its owner.
 5. PRDs and acceptance tests for independent features parallelise the same way.
+6. **Cross-cutting work gets a row too.** Release or audit work (docs plus small fixes across `src/`) and acceptance admissions have no developer slice, so `slices.py land` refuses them on ownership. Give them a row in the slice table (e.g. `| release | `docs/**`, `tests/acceptance/manifest.json` | last | all |`), or, when the main agent commits them directly, run `python3 scripts/gate.py` on the result first and say so in the commit.
+7. **Wait in the foreground.** While developers run, wait with one bounded loop on a git or file condition (`timeout 570 bash -c 'until <condition>; do sleep 15; done'`) instead of ending the turn: in a mission every ended turn costs a continuation.
 
 ## Changelog
+- 1.4.1 — Parallel build: rows for cross-cutting work, wait in the foreground (homebrain learnings).
 - 1.4.0 — Parallel build section and `build.max_parallel` (MISSION-5).
 - 1.3.1 — every agent file carries the `Finding things` index-first line (DOCS-1).
 - 1.3.0 — 20 agents: `finder` (issue ledger, ADR 0008) for software-product and library-cli (AUTO-3).

@@ -39,6 +39,14 @@ def snapshot(dst, quick_pack_tests=False):
         if os.path.isfile(os.path.join(ROOT, rel)):
             os.makedirs(os.path.dirname(os.path.join(dst, rel)), exist_ok=True)
             shutil.copy2(os.path.join(ROOT, rel), os.path.join(dst, rel))
+    fj = os.path.join(dst, "factory.json")  # a project copy has its own build/lint/test commands; the template ships them blank
+    with open(fj, encoding="utf-8") as fh:
+        f = json.load(fh)
+    if any((f.get("commands") or {}).values()):
+        f["commands"] = {k: "" for k in f["commands"]}
+        with open(fj, "w", encoding="utf-8") as fh:
+            json.dump(f, fh, indent=2, ensure_ascii=False)
+            fh.write("\n")
     if quick_pack_tests:
         mp = os.path.join(dst, "packs", "autonomy.json")
         with open(mp, encoding="utf-8") as fh:
