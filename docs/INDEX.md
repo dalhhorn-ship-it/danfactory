@@ -64,7 +64,7 @@
 | docs/policies/evals-visualizations.md | 10 | Hook evidence, proof strength per task, the… |
 | docs/policies/evals.md | 38 | Behavioural evals for the factory: a fixed… — sections: Why:5, How to run:8, Rules:27 |
 | docs/policies/issue-ledger.md | 24 | Failing admitted acceptance tests become… |
-| docs/policies/merge-gate.md | 69 | One command, one verdict with reason codes,… — sections: Use:5, Checks, in order:11, Reading a verdict:30, Acceptance suite…:33, Trailers:43, Config (factory.json…:48, Security scan notes:57, Issue ledger:62, Honest limits:65 |
+| docs/policies/merge-gate.md | 70 | One command, one verdict with reason codes,… — sections: Use:5, Checks, in order:11, Reading a verdict:30, Acceptance suite…:33, Trailers:43, Config (factory.json…:49, Security scan notes:58, Issue ledger:63, Honest limits:66 |
 | docs/policies/mission.md | 41 | One approved brief lets the agent build… |
 | docs/policies/prd-approval.md | 31 | No feature work starts until the… — sections: When it applies:5, Flow:14, Enforcement:22 |
 | docs/policies/runner-release.md | 20 | Part of the autonomy pack (ADR 0011). How you… |
@@ -87,7 +87,7 @@
 | docs/specs/fast-checks-and-guard-gaps.md | 29 | PRD: Fast template checks, PRD-guard gaps,… |
 | docs/specs/gate-warning-noise.md | 18 | PRD: Gate warnings that mean something |
 | docs/specs/gated-autonomy.md | 145 | PRD: Gated autonomy (a path from supervised… — sections: Problem:5, Goal and success…:39, Users and user stories:44, Scope:51, Non-goals:70, Acceptance criteria:78, UX / behaviour notes:99, Risks and assumptions:105, Effort and sequencing:113, Decisions (user,…:138 |
-| docs/specs/homebrain-learnings.md | 69 | PRD: Template tooling fixes from homebrain |
+| docs/specs/homebrain-learnings.md | 74 | PRD: Template tooling fixes from homebrain |
 | docs/specs/mission-autopilot.md | 81 | PRD: Mission autopilot (one approval, then… — sections: Problem:5, Goal and success…:8, Users and user stories:13, Scope:19, Non-goals:29, Acceptance criteria:36, UX / behaviour notes:50, Risks and assumptions:55, Effort and sequencing:63, Open questions:73, Decisions (user,…:78 |
 | docs/specs/new-project-readiness.md | 30 | PRD: New-project readiness |
 | docs/specs/prd-write-guard.md | 39 | PRD: PRD write guard (enforce "no approved… |

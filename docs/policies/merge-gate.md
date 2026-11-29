@@ -41,6 +41,7 @@ Tests live in `tests/acceptance/<slug>/` (protected path), test id `<slug>/<modu
 - The dashboard Gates tab has an Acceptance coverage block (criteria with an admitted test, passing, open questions, second-reading share, overall spec coverage); `dashboard.py --print` has an Acceptance row.
 
 ## Trailers
+Put every trailer (Review, Acceptance-Change, PRD-Exempt, Refs, Co-Authored-By, Claude-Session) in **one final paragraph** of the commit message. The gate reads `Review:` and `Acceptance-Change:` only from that last paragraph, so one written above a blank line and a Co-Authored-By block is not seen (`review-missing`, `protected-path`). Reading them from the whole body is proposed in docs/specs/homebrain-learnings.md (H).
 - `Review: ship` or `Review: fix-first`, added by the `reviewer` as a trailer on a commit in the range (an empty commit is fine). The newest one wins.
 - `PRD-Exempt: <reason>`: marks a product-code commit as covered by a policy exemption (bug fix restoring approved behaviour, chore, waiver, spike) instead of a `Refs:` to an approved item. Self-asserted and visible in the log; pair it with a dated line in `.factory/prd-exemption` for the write guard.
 - `Acceptance-Change: <slug>`: required on every commit that touches a `gate.protected` path or removes ids from `metrics/acceptance-baseline.json`. `<slug>` must be an approved PRD in docs/specs/ (and, once tests/acceptance/manifest.json exists, listed in its `prds`). Only the `test-writer` writes it; `developer` never edits protected paths.

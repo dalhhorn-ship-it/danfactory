@@ -14,7 +14,7 @@ Serves the GOAL.md quality-gate outcome: a project on any test runner lands slic
 - As the main agent, I want a sanctioned landing path for work with no slice row.
 
 ## Scope
-Features A to E and G, each its own slice (below). F is a non-goal.
+Features A to E, G and H, each its own slice (below). F is a non-goal.
 
 **G (urgent, a bug fix).** `.github/workflows/ci.yml` line 25 has an unquoted `: ` in a step name, so GitHub can't parse the file and every Actions run fails at once with no jobs. That restores the CI from NEW-3, so it could go ahead as a bug fix before the rest of this PRD.
 
@@ -47,6 +47,11 @@ Features A to E and G, each its own slice (below). F is a non-goal.
 11. Given no slice row, when `land --main-agent` runs, then the ownership check is skipped and rebase, index regen, gate and ff-only merge still run.
 12. Given `--into` is a protected branch, when run with `--main-agent`, then it refuses.
 13. Given a successful land, then the output includes `Landed-By: main-agent`.
+
+**H. Trailers read from the whole body** (homebrain HC-21, its ADR 0006)
+16. Given a commit with `Review: ship` or `Acceptance-Change: <slug>` on a body line, followed by a blank line and a final Co-Authored-By/Claude-Session paragraph, when gate.py runs, then the trailer counts (no `review-missing` / `protected-path`). The subject line never counts.
+17. Given `Review: ship` in the body and `Review: fix-first` in the final trailer paragraph, then the final paragraph wins (fix-first).
+18. Given a sha listed in factory.json `gate.protected_allow`, then only the protected-path check treats that commit as allowed.
 
 **G. Workflows parse**
 14. Given the step name on `.github/workflows/ci.yml` line 25 is quoted, when the file is parsed as YAML, then it loads, and GitHub runs the `ci` jobs.
