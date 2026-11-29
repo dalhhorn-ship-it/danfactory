@@ -9,6 +9,7 @@ Now: build mission autopilot (one approved mission brief → PRDs approved by mi
 - Open: TD-024 (budget cap is a price-table estimate), TD-025 (Stop hook not yet run in a real overnight cloud session). MISSION-6 (watchdog) waits for a first real mission.
 
 ## Next steps
+0. Branch claude/homebrain-learnings, PR #2 (not merged). PRD docs/specs/homebrain-learnings.md approved by Dan 2026-11-29 ("approve the PRD, start with G and I"); UPS-2 [~]. G+I done; next H (gate trailers), then A, D, B, C, E.
 1. Wait for the user: promote branch to main (needs their go), and a first small real mission to close spikes S1/S2.
 
 ## Watch out

@@ -10,11 +10,13 @@ The main agent posts it in chat, then stops and waits. Plain words, short:
 1. **Request**: one or two lines.
 2. **Plan of attack**, as phases with the agent that does each: PM writes PRDs, architect designs, test-writer writes acceptance tests, developers build in parallel slices, reviewer and gate on each merge, karen and jenny at the end, morning report.
 3. **Scope in** and **scope out**: what may and may not be built.
-4. **Feature cap**: at most N features (default 5). "PM decides features" is fine inside the scope.
+4. **Feature cap**: at most N features (default 5). "PM decides features" is fine inside the scope. N counts new PRDs **and carried-over ones**: approval "by mission <old>" ends with that mission, so unfinished work from it needs a `<newslug>-*` PRD that uses a slot. List carry-overs by name in the brief.
 5. **Caps**: budget in USD, hours, continuations (defaults 15, 10, 40). The agent never raises them.
 6. Last line: `Reply go to start.`
 
 Only a clear yes to the brief starts it ("go", "ok", "yes", "approve", "build it"; not "looks good"). Then run `python3 scripts/mission.py start <slug> --go "<user words>" ...` and commit the file.
+
+The go must be typed by the user **in the session that runs `mission.py start`**. A handoff note (.factory/HANDOFF.md) may carry the brief, never the go: a go copied from a note is unverified approval, and `start` is rightly blocked. If the brief was approved in an earlier session, re-post it and wait for a fresh go.
 
 ## Rules
 - The mission file `docs/missions/<slug>.md` records the go, date, scope, caps and milestone. Its header is frozen from the first commit, except `status`. To change scope or caps, start a new mission with a new go.
@@ -23,6 +25,8 @@ Only a clear yes to the brief starts it ("go", "ok", "yes", "approve", "build it
 - Never stop to ask. Write each assumption in the PRD and in the mission's Decision log. Park blocked items `[!]` with a note.
 - The user ends a mission any time by setting `status: stopped`.
 - A mission also ends when a cap is hit or when every item is `[x]`, `[!]` or `[-]`.
+- **Before it stops, leave no pending acceptance tests.** Every test under `tests/acceptance/` that is not admitted fails the next mission's every `slices.py land` with `test-not-admitted`. Admit each one (`acceptance.py admit <slug>`) or retire it (delete it, with an `Acceptance-Change:` commit), and list any leftovers in the morning report. Check with `python3 scripts/acceptance.py run --json` (ids missing from `admitted`).
+- **Wait in the foreground, not by ending the turn.** Each ended turn spends a continuation even when nothing happened (homebrain: ~15 of 60 went on no-op waits). To wait for a subagent or a landing, use one bounded loop on a git or file condition, e.g. `timeout 570 bash -c 'until git rev-parse -q --verify refs/heads/slice/x >/dev/null; do sleep 15; done'`, then carry on.
 
 ## Checks
 `python3 scripts/mission.py status` shows validity, caps used, the next item and parked items. The write guard and the gate check `prd` use the same rules (`.claude/hooks/_mission.py`); the gate judges a commit against the mission as it was at the commit time.

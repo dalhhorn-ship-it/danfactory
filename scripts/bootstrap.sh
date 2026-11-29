@@ -77,6 +77,17 @@ PY
 [ "$AUTONOMY" = 1 ] || python3 scripts/pack.py remove autonomy
 # The template's own new-project smoke test (NEW-3) is not the project's.
 rm -f .factory/tests/test_new_project_smoke.py
+# ...and neither is its CI step, which would fail on the deleted module (homebrain-learnings I)
+python3 - <<'PY'
+import re
+p = ".github/workflows/ci.yml"
+try:
+    t = open(p, encoding="utf-8").read()
+except OSError:
+    raise SystemExit(0)
+t = re.sub(r'(?m)^(\s*)- name: "?New-project smoke.*\n(?:\1  .*\n|\s*\n)*', "", t)
+open(p, "w", encoding="utf-8").write(t)
+PY
 # fresh metrics for the new project
 rm -f metrics/history.jsonl metrics/tokens.jsonl metrics/REPORT.md
 chmod +x .claude/hooks/*.py scripts/*.py scripts/*.sh .githooks/*
