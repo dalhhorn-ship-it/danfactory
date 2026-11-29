@@ -14,7 +14,7 @@ Serves the GOAL.md quality-gate outcome: a project on any test runner lands slic
 - As the main agent, I want a sanctioned landing path for work with no slice row.
 
 ## Scope
-Features A to E, G and H, each its own slice (below). F is a non-goal.
+Features A to E and G to I, each its own slice (below). F is a non-goal.
 
 **G (urgent, a bug fix).** `.github/workflows/ci.yml` line 25 has an unquoted `: ` in a step name, so GitHub can't parse the file and every Actions run fails at once with no jobs. That restores the CI from NEW-3, so it could go ahead as a bug fix before the rest of this PRD.
 
@@ -53,6 +53,10 @@ Features A to E, G and H, each its own slice (below). F is a non-goal.
 17. Given `Review: ship` in the body and `Review: fix-first` in the final trailer paragraph, then the final paragraph wins (fix-first).
 18. Given a sha listed in factory.json `gate.protected_allow`, then only the protected-path check treats that commit as allowed.
 
+**I. Bootstrapped CI runs only files that exist**
+19. Given a project made with scripts/bootstrap.sh (which deletes .factory/tests/test_new_project_smoke.py, bootstrap.sh:79), when its CI runs, then the "New-project smoke" step is gone or skipped (e.g. `if: hashFiles('.factory/tests/test_new_project_smoke.py') != ''`), not a ModuleNotFoundError after the gate passes.
+20. Given a bootstrapped copy, then a test checks that every file its workflow steps run exists.
+
 **G. Workflows parse**
 14. Given the step name on `.github/workflows/ci.yml` line 25 is quoted, when the file is parsed as YAML, then it loads, and GitHub runs the `ci` jobs.
 15. Given any `.github/workflows/*.yml` that does not parse, when `bash scripts/check.sh` runs, then it fails and names the file and line. The check needs no PyYAML: use the standard library, or skip it with a note when PyYAML is missing.
@@ -65,7 +69,7 @@ Output is plain text, as for the existing commands. `--main-agent` without a sli
 - `--main-agent` could bypass review habits. Mitigation: it skips only ownership and is recorded.
 
 ## Effort and sequencing
-Technical foundation, all in scripts/. Order: G first (XS, CI is broken today), then A (M, unblocks everything), D (S), B (S), C (S), E (S). F is a later item (M or L, needs design).
+Technical foundation, all in scripts/. Order: G and I first (XS each, CI is broken today in the template and in every new project), then A (M, unblocks everything), D (S), B (S), C (S), E (S). F is a later item (M or L, needs design).
 
 ## Open questions
 1. Should `supersede` also delete the test file, or leave it for the PRD's slice?
