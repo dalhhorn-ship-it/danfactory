@@ -1,6 +1,6 @@
 # PRD: Push-time dashboard republish and tech-debt nudge
 
-> Status: draft, awaiting user approval · 2026-11-30 · Owner: product-manager · Backlog: Unplanned → PUSH-1
+> Status: approved · 2026-11-30 · by user in chat ("ok approved") · Owner: product-manager · Backlog: Unplanned → PUSH-1
 
 ## Problem
 Two habits depend on agents remembering, and they skip them: (a) logging deliberate shortcuts in docs/TECH-DEBT.md, and (b) rebuilding and republishing the dashboard and handing over the link. Today (b) is only an instruction in `.claude/skills/dashboard/SKILL.md` ("Refresh rhythm"). The user, a PM who does not manage infra, ends up with a stale dashboard and unrecorded debt.
@@ -59,3 +59,9 @@ Plain-language, with my recommendation:
 1. Should every successful push give you the link and a debt line? Recommend yes.
 2. If republishing turns out to be costly or very frequent (many pushes in a mission), should it publish only once per session or every few pushes? Recommend decide after the spike measurement.
 3. In an unattended mission, is "log debt or say none in the morning report" enough? Recommend yes.
+
+## Decisions (user, 2026-11-30)
+Approved with the recommendations: (1) yes, link and debt line after every successful push; (2) cadence decided after the spike measurement; (3) in a mission, "log debt or say none in the morning report" is enough.
+
+## Spike result (2026-11-30)
+Fresh-session republish to `integrations.dashboard_url`: the first publish is refused and the live source (≈289 KB) is saved to a file, not put in context. Cost ≈ 300-500 tokens for the refusal plus one retry; then normal publishes at ≈ 300-500 tokens. No 45k risk, so cadence stays "every successful push" (open question 2 settled). The injected text should say: if the publish is refused as unviewed, rebuild and publish once more (the page is generated; nothing to merge).
