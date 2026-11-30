@@ -1,20 +1,19 @@
-# Handoff — 2026-11-16 — MISSION-1..5 built and reviewed (branch claude/friendly-mccarthy-41do0k)
+# Handoff — 2026-11-30 — PUSH-1 push-time dashboard + debt nudge (branch claude/friendly-euler-6cksk8)
 
 ## Task
-User (PM, not technical on infra: plain words, one recommendation) runs danfactory as a template for agentic engineering. User approves every PRD, decides which builds start; standing permission to fast-forward main after a gate PASS on that exact sha.
-Now: build mission autopilot (one approved mission brief → PRDs approved by mission → Stop hook keeps going under caps → morning report; no push to main) + parallel build for all modes. PRD docs/specs/mission-autopilot.md (approved 2026-11-16, "Ok"); backlog M4 MISSION-1..5 `[~]`, MISSION-6 later.
+User (PM, not technical on infra: plain Dutch, one recommendation) noticed agents don't consistently log tech debt or republish the dashboard. Agreed fix: PostToolUse hook on successful `git push` → rebuild dashboard, tell agent to republish to `integrations.dashboard_url`, give the link in one line, and a "Debt:" line (TD ids or none).
+PRD docs/specs/push-dashboard-and-debt-nudge.md approved 2026-11-30 ("ok approved"); backlog PUSH-1 `[~]`.
 
 ## State
-- main = 134063d. Branch claude/friendly-mccarthy-41do0k: MISSION-1..5 done (PRD docs/specs/mission-autopilot.md, ADR 0012, policy docs/policies/mission.md); review ship after fixes 61e5fa5 + final nits; check.sh ok, 644 tests.
-- Open: TD-024 (budget cap is a price-table estimate), TD-025 (Stop hook not yet run in a real overnight cloud session). MISSION-6 (watchdog) waits for a first real mission.
+- Commits: caa963f (draft PRD), b9cb5a1 (approval + spike result).
+- Spike done: fresh-session first republish is refused but live source is saved to a file, not context (~500 tokens). Cadence = every push.
+- `developer` agent building the hook + tests (.factory/tests/test_push_dashboard.py) + docs; commits but does not push.
 
 ## Next steps
-1. Wait for the user: promote branch to main (needs their go), and a first small real mission to close spikes S1/S2.
+1. Review the developer's commit (reviewer agent), run metrics test + check.sh, push the branch.
+2. After the push: republish dashboard, give link + Debt line (dogfood the hook).
+3. Earlier work (MISSION-1..5 on claude/friendly-mccarthy-41do0k) still waits for the user's go to promote to main.
 
 ## Watch out
-- Only move main after a gate PASS on that sha. Tests must copy repos via tracked files into a fresh repo (never cp -r).
-- Never bulk-delete /tmp; never touch /tmp/code-sign. After test runs: `git remote -v` shows origin; `git checkout HEAD -- metrics/history.jsonl` before commits.
-- Keep this note short: it counts toward the always-loaded budget (2,500 tokens).
-
-## Pointers
-- docs/specs/mission-autopilot.md, docs/policies/prd-approval.md, docs/policies/runner.md, docs/decisions/0007..0011
+- Only move main after a gate PASS on that sha and the user's go. Tests copy repos via tracked files (never cp -r).
+- Never bulk-delete /tmp. After test runs: `git remote -v` shows origin; `git checkout HEAD -- metrics/history.jsonl` before commits.
