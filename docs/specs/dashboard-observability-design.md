@@ -47,7 +47,7 @@ Wiring in dashboard.py:
   - `elements` and `relations`: the designed intent.
   - A curated element with the same `path` (application) or `id` as a generated element overrides its name and type.
 
-## How each layer is derived
+## Layer derivation
 **Motivation**
 - `goal:outcome` comes from the GOAL.md `## Outcome` section. It is skipped while that section is still a `_placeholder_`.
 - Each PRD in `docs/specs/*.md` (title `# PRD:`, so design notes like this one are excluded) becomes a `requirement`. Attrs: status, approval date, AC count. It has a `realization` relation to the goal.
@@ -76,7 +76,7 @@ Wiring in dashboard.py:
 - `unused_bindings`: bindings never mentioned in the source.
 - `model_stale`: the committed `generated` section differs from the fresh one.
 
-## SVG diagram (`obs/svg.py`)
+## SVG diagram
 - **Layout:** three bands stacked top to bottom: Motivation, Application, Technology. Each band has a left label and a grid of fixed-size boxes (150x44, 6 per row, 20px gaps). Band height grows with the number of rows.
 - **Determinism:** the order within a band is (type order, id). Coordinates are integers.
 - **Caps:** at most 24 elements per band; the rest become one "+N more" box.
@@ -85,7 +85,7 @@ Wiring in dashboard.py:
 - **Accessibility:** `role="img"` plus an `aria-label` summary.
 - **Phone:** `width:100%; min-width:960px` (640px made the labels illegible at 375px) inside `.scroll`, so it scrolls sideways on a phone without breaking the page.
 
-## Traceability keys (ADR 0004)
+## Trace keys (ADR 0004)
 | Link | Rule |
 |---|---|
 | goal → PRD | every PRD links to `goal:outcome` (a single goal for now) |
@@ -107,11 +107,11 @@ Wiring in dashboard.py:
 - `traceability`: `{chains:[{prd:{slug,title,status,approved}, items:[{id,title,state,commits:[{sha,subject}],components,tests,version,broken:[...]}], broken:[...]}], linked_commit_pct, unlinked_commits, broken_total}`
 - Lists are capped (top 20 chains, 10 commits per item) with `*_total` counts.
 
-## --print rows (one per tab)
+## --print rows
 - `| Architecture | 1 goal · 2 reqs · 3 principles, 7 components, 4 bindings; drift 2 |`
 - `| Traceability | 2 PRDs → 4 items, 31% commits linked, 3 broken links |`
 
-## Empty states (AC2)
+## Empty states
 - **Architecture:** "No architecture yet. Motivation fills from docs/GOAL.md, docs/specs/ (PRDs) and docs/decisions/ (ADRs); Application from source roots (src/, app/, worker/... or `curated.roots` in docs/architecture.json); Technology from wrangler.jsonc/toml." This is shown per band, so a partial model still renders.
 - **Traceability:** "No PRDs yet: a chain appears when product-manager writes one in docs/specs/ and backlog items reference it. Link commits with `Refs: <ITEM-ID>`."
 
@@ -139,7 +139,7 @@ Wiring in dashboard.py:
 - **S3 outcome (2026-11-07):** token rows (`kind: session`) hold `ts`, `session_id` and token counts only: no sha, no item. The `session_id` is the transcript id, not the `Claude-Session` commit trailer, and a timestamp window would be a guess (sessions span items; subagents overlap). Decision: attribute only when a row has an explicit `item` or a `sha` of a commit with `Refs:`; rows had no link at the time (TD-009). Resolved: the SessionEnd hook now writes `shas` (commits made during the session); a row is attributed when they reference exactly one item, and sessions with several items are counted as "mixed" and left unattributed.
 - **Page size:** measure `index.html` after each slice (target under 400 KB).
 
-## Slice 1 build order (one developer run; split after step 5 if needed)
+## Slice 1 build order
 1. **Conventions (docs only).**
    - docs/BACKLOG.md format line: optional item ID `ABC-n`. Give the M1 items IDs `OBS-0`…`OBS-3`.
    - One line in `.claude/agents/developer.md` and in the `ship` skill: commit messages carry `Refs: <ITEM-ID>`.
@@ -174,21 +174,21 @@ Wiring in dashboard.py:
 - **Hotspots** (`tab_hotspots.py`): source files (not tests, docs, metrics) changed in at least 2 of the last 500 commits, ranked by commits x lines, top 10, flagged when no test file matches by name.
 - data.json keys: `flow`, `cost`, `hotspots`. `--print` rows: one per tab.
 
-## Evals tab (EVAL-2)
+## Evals tab
 - `scripts/obs/tab_evals.py`, registered last in `TABS` (key `evals`, so data.json gets an `evals` key and `--print` an `| Evals |` row). It reuses `evals.read_rows`, `evals.rates` and `evals.compare` from scripts/evals.py, so the tab and `evals.py compare` agree; the regression threshold is `factory.json` `evals.regression_threshold`.
 - data.json `evals`: `{empty}` or `{set, sets, last_run, model, n, runs, passes, errors, tasks:{id:{runs,passes,rate,flaky,tokens_per_pass,cost_per_pass}}, gates, trend:[{set,pct}] (last 12), tokens_per_pass, cost_per_pass, flaky:[ids], baseline:null|{set,regression,regressed:[keys]}}`.
 - Scope is the latest run set (the set of the last valid row); runs with an infra `error` are not counted. Empty state names `python3 scripts/evals.py run`. Trend reuses `delivery.bars` (inline SVG, no JS).
 
-## Evals tab views (EVAL-4)
+## Evals views (EVAL-4)
 - `obs/evals_data.py` (pure derivations: `load_tasks`, `load_rules`, `added_dates` via one `git log --diff-filter=A`, `library`, `heatmap`, `coverage`, `economics`) and `obs/evals_views.py` (HTML/inline SVG); `tab_evals.collect` adds keys `library`, `rules_ok`, `coverage`, `heatmap`, `economics` (also when there are no rows) and `views_error` if a derivation raised, so a view bug cannot break the build. Order on the tab: EVAL-2 content, gate coverage, library, heatmap, economics.
 - Proof strength comes from the runner field `hook_evidence` (docs/policies/evals.md); the rule inventory is `evals/rules.json`. Everything is read from the project's own `evals/`, so template copies work; without `.git` the date added is "unknown".
 
 
-## Evals tab: backlog flow (EVAL-5)
+## Evals backlog (EVAL-5)
 - `obs/evals_flow.py`: `parse_backlog` (items with an `ABC-n` id, dropped excluded), `history` (one `git log` of docs/BACKLOG.md plus `git show` per commit, capped at 300; first appearance = todo, first commit with `Refs: id` via `trace.ref_keys` = doing, first ticking commit = done; dates clamped todo <= doing <= done; uncommitted working-tree edits count as today), `build` (cumulative counts per event date; covered per date from the latest run set of each task whose `covers` lists the item, pass rate >= 1 - regression_threshold, so it lapses on regression; unknown cover ids become warnings), `collect` (never raises). `evals_views.flow` draws inline SVG stacked staircase areas with title, legend, a data table fallback and a derived-dates note. `tab_evals.collect` adds key `flow`; the view is last on the tab.
 - Sparse states: no git or no id items = quiet sentence; fewer than 3 distinct dates = sentence with current counts, no chart. Bands sum to the items that exist on that date (the backlog grows).
 
-## Carbon look (DASH-3)
+## Carbon look
 PRD: docs/specs/dashboard-carbon-design.md. The whole stylesheet lives in `scripts/obs/theme.py` (`css()`), injected into `TEMPLATE` as `{theme_css}`; the generated tab rules stay in `tab_parts()`.
 - Tokens: Carbon v11 White (light) and g100 (dark) as `--token` custom properties from the `LIGHT`/`DARK` dicts; the dark set is emitted twice (`prefers-color-scheme` guarded by `:root:not([data-theme="light"])`, and `:root[data-theme="dark"]`). Extra tokens beyond Carbon's list: `text-error/success/warning` (AA text variants of the support colours), `tag-*`, `dv-1..6` (categorical data-viz), `hm-0..3` (sequential blue ramp for the heatmap, number in every cell), `am-*` (architecture layer tints).
 - obs SVG modules emit classes only; every colour is painted by theme.py via `var(--...)`. A test fails on hex literals in `scripts/obs/*.py`.
@@ -197,7 +197,7 @@ PRD: docs/specs/dashboard-carbon-design.md. The whole stylesheet lives in `scrip
 - Tests: `.factory/tests/test_dashboard_carbon.py` (token parity against a checked-in Carbon table, WCAG ratios over token pairs, no script/link/remote url, radius and shadow scan, size budget: stylesheet at most 12671 B + 20% of the old 90239 B page, page under 1 MB).
 - Attribution: comment at the top of the stylesheet (Carbon Design System, Apache-2.0; IBM Plex SIL OFL 1.1 named, not embedded). No logo or vendor name in the chrome.
 
-## Roadmap views (DASH-4)
+## Roadmap views
 PRD: docs/specs/roadmap-view-options.md. The Roadmap panel is wrapped by `obs/roadmap_views.render(data, sequence_html)`: four CSS-only radio sub-tabs (`name="rmview"`, ids `rv-<view>`), the Sequence panel being the unchanged `render_roadmap()` markup. `factory.json` `dashboard.roadmap_view` (sequence|months|gantt|releases, unknown = sequence), `dashboard.size_days` ({S:1,M:3,L:8}) and `dashboard.wip` (1) configure it.
 - Data: `obs/roadmap_data.py` (`build()` pure, `collect()` does git). `parse_backlog` now also records `(release: vX.Y)` and `(after: ID)` on items and `(release: ...)` on milestone headings, and strips them from titles. Dates come from `evals_flow.history()` (first `Refs:` commit = start, tick commit = done); tags from `git for-each-ref refs/tags` filtered to `vX.Y[.Z]`.
 - 6-month: window = today-1 month to +5 months; milestone `(target:)` diamonds, done items by done date, open items always listed as "Unscheduled".

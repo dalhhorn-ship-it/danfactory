@@ -50,6 +50,14 @@
    "hook": "docs_changed.py"
   },
   {
+   "id": "hook-push-dashboard",
+   "title": "A successful git push rebuilds the dashboard and prompts the link and a debt line",
+   "kind": "hook",
+   "source": ".claude/settings.json (PostToolUse Bash)",
+   "gates": [],
+   "hook": "push_dashboard.py"
+  },
+  {
    "id": "hook-record-tokens",
    "title": "Session end records token use",
    "kind": "hook",

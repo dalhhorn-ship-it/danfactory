@@ -21,7 +21,7 @@ Run `python3 scripts/dashboard.py --print` and answer from the summary (cheap). 
 - CI: open the run's `dashboard` artifact.
 
 ## Refresh rhythm
-After every completed slice: `product-manager` re-proposes the sequence in docs/BACKLOG.md (order + `> Sequence:` line), then rebuild and republish to the same artifact URL (`integrations.dashboard_url`).
+After every completed slice: `product-manager` re-proposes the sequence in docs/BACKLOG.md (order + `> Sequence:` line), then rebuild and republish to the same artifact URL (`integrations.dashboard_url`). The PostToolUse hook `.claude/hooks/push_dashboard.py` does the rebuild and prompts the republish, the one-line link and a `Debt:` line on every successful `git push` (PUSH-1); do it by hand only for changes that are not pushed.
 
 ## Keeping it truthful (the dashboard is only as good as its sources)
 | Panel | Source | Kept current by |
