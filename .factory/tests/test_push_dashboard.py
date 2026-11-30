@@ -64,16 +64,25 @@ class T(unittest.TestCase):
 
     def test_non_push_is_silent(self):  # AC3
         for cmd in ("git commit -m x", "git status", "git pushx", 'echo "git push"', "echo git push", "git log --grep push",
-                    "git commit -m 'git push later'", "ls"):
+                    "git commit -m 'git push later'", "ls", "cat > f <<EOF\ngit push\nEOF",
+                    "cat <<'EOF' > notes.md\nthen git push\nEOF\ngit status", 'git commit -m "x\ngit push"'):
             out, built = self.run_hook(cmd)
             self.assertEqual((out, built), ("", False), cmd)
         self.assertEqual(self.run_hook("git push", tool="Edit"), ("", False))
 
     def test_variants_detected(self):  # AC4
         for cmd in ("git push -u origin x", "cd d && git push", "git -C dir push", "git add . ; git commit -m x && git push origin main",
-                    "FOO=1 git push", "(git push)", "git -c a=b push --force-with-lease"):
+                    "FOO=1 git push", "(git push)", "git -c a=b push --force-with-lease",
+                    "git status\ngit push", "git add .\ngit commit -m x\ngit push origin main",
+                    'git commit -m "a\n\nb" && git push'):
             out, built = self.run_hook(cmd)
             self.assertTrue(built and out, cmd)
+
+    def test_success_output_with_failure_words_still_fires(self):  # AC1 (no false misses)
+        for resp in ({"stdout": "", "stderr": " * [new branch]      rejected-fix -> rejected-fix"},
+                     {"stdout": "error: 0\ntest_failed_push ok", "stderr": "To origin\n   a..b  x -> x"}):
+            out, built = self.run_hook("git push && echo 'error: 0'", resp)
+            self.assertTrue(built and out, resp)
 
     def test_build_failure_and_no_url(self):  # AC5
         out, built = self.run_hook("git push", build="false")
@@ -81,13 +90,20 @@ class T(unittest.TestCase):
         self.assertNotIn(URL, out)
         out, built = self.run_hook("git push", root=self.proj(url=""))
         self.assertTrue(built)
-        self.assertIn("empty", out)
+        self.assertIn("integrations.dashboard_url is empty", out)
         self.assertIn("file path", out)
+        self.assertLessEqual(len(out), 450)
 
     def test_mission_adds_no_question(self):  # AC7
         out, _ = self.run_hook("git push", root=self.proj(mission=True))
         self.assertIn("morning report", out)
         self.assertIn("ask nothing", out)
+        self.assertLessEqual(len(out), 450)
+
+    def test_no_artifact_tool_wording(self):  # AC6
+        out, _ = self.run_hook("git push")
+        self.assertIn("file path only", out)
+        self.assertIn("No Artifact tool: report the file path instead", out)
 
     def test_slow_build_and_bad_input_fail_open(self):  # AC8
         out, _ = self.run_hook("git push", build="sleep 5")

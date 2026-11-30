@@ -4,6 +4,7 @@ link and state the tech debt of this push (PUSH-1, docs/specs/push-dashboard-and
 no network, any unexpected error exits 0 silently. Test hook: env PUSH_DASHBOARD_BUILD_CMD replaces the build command."""
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -11,14 +12,33 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import ROOT, load_factory, read_event  # noqa: E402
 
-SEPS = {"&&", "||", ";", "|", "&", "(", ")", "\n"}
+SEPS = {"&&", "||", ";", "|", "&", "(", ")"}
 OPT_ARG = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
-BAD_OUT = ("rejected", "error:", "fatal:", "failed to push", "hook declined", "remote rejected")
+# Failure markers, matched per line (not as loose substrings: a branch named rejected-fix or a chained
+# `git push && pytest` printing "error:" must not hide a successful push).
+BAD_LINE = re.compile(r"^\s*!\s*\[(remote )?rejected\]|^\s*fatal: |^\s*error: failed to push|^\s*(remote: )?error: .*hook declined")
+HEREDOC = re.compile(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?")
+
+
+def flatten(cmd):
+    """Drop heredoc bodies, then turn line breaks into `;` so each physical line is its own segment.
+    A break inside quotes stays inside the quoted token, so quoted text never becomes a command."""
+    out, delim = [], None
+    for line in cmd.split("\n"):
+        if delim is not None:
+            if line.strip() == delim:
+                delim = None
+            continue
+        out.append(line)
+        m = HEREDOC.search(line)
+        if m:
+            delim = m.group(1)
+    return " ; ".join(out)
 
 
 def is_push(cmd):
     """True when some command segment is `git [opts] push ...` (not pushx, not quoted text)."""
-    lex = shlex.shlex(cmd, posix=True, punctuation_chars=True)
+    lex = shlex.shlex(flatten(cmd), posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     segs, cur = [], []
     for t in lex:
@@ -50,8 +70,8 @@ def succeeded(resp):
     for k in ("exit_code", "exitCode", "returncode"):
         if k in resp and resp[k] not in (0, "0", None):
             return False
-    text = ("%s\n%s" % (resp.get("stdout", ""), resp.get("stderr", ""))).lower()
-    return not any(b in text for b in BAD_OUT)
+    text = "%s\n%s" % (resp.get("stdout", "") or "", resp.get("stderr", "") or "")
+    return not any(BAD_LINE.search(line) for line in text.splitlines())
 
 
 def mission_active():
