@@ -18,6 +18,7 @@ description: Phase 2. Walk the decision tree with the agreed goal, pick the oper
 8. Record the choice as an ADR: `docs/decisions/0002-operating-model.md` (copy 0000-template.md).
 9. If no path fits well, pick the closest, note the gap in LEARNINGS.md tagged `[tree-gap]` — `retro` will turn it into a new branch.
 10. Seed `docs/BACKLOG.md` with `product-manager` (tick M0 items done; first milestone as S/M/L slices). For L2+ software or data paths, run the architect (`software-architect` / `spreadsheet-architect`) before building.
+10b. For software-product, adopt-existing and prototype-spike, ask where the design system lives and record it as the `Design system:` line in OPERATING-MODEL.md (`docs/design-system/` | other path or URL | `none`; default `docs/design-system/`). Mention the optional design step: `ux-ui-designer` after PRD approval for large UI changes (AGENT-ROUTING, Design step).
 11. Run `python3 scripts/docs_index.py` and `python3 scripts/dashboard.py`. Offer to scaffold the first milestone.
 
 ## Rigor dial (state it explicitly)

@@ -12,6 +12,9 @@ _Roster and verification ladder from docs/operating-model/AGENT-ROUTING.md; list
 |---|---|
 | _e.g. reading >350-line files_ | _bulk-reader subagent_ |
 
+## Design system
+Design system: docs/design-system/ | <other path or URL> | none  _(default docs/design-system/; empty or missing counts as none)_
+
 ## Practices and habits
 - _e.g. TDD for domain logic; one vertical slice per PR; docs-sync at end of each task_
 - After every completed slice, before the dashboard refresh: `product-manager` re-proposes the build sequence (reorders open items in docs/BACKLOG.md, updates the milestone's `> Sequence:` line), then `python3 scripts/dashboard.py` and republish the dashboard to the same URL. Default on; remove this line to opt out.

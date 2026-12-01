@@ -5,6 +5,7 @@
 ## Operating model
 1. Spec: turn GOAL.md into a short spec (`product-management:write-spec` for larger scopes). Architecture choices with alternatives → ADR (`engineering:architecture`).
 2. Walking skeleton first: repo, CI, test runner, one route deployed to a preview URL on day one.
+2b. Large user-facing change (new screen or flow, 2+ screens, or new feature at L2+): `ux-ui-designer` after PRD approval, before the architect; optional, recommended (AGENT-ROUTING, Design step). Design system: see OPERATING-MODEL.
 3. Build in **vertical slices** (one user-visible capability per PR), TDD for domain logic, thin tests at the edges.
 4. Every slice: tests green → docs-sync → reviewer → merge → Cloudflare deploys from git.
 

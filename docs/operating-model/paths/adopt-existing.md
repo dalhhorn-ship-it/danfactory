@@ -18,6 +18,7 @@ Default roster and verification ladder: docs/operating-model/AGENT-ROUTING.md. S
 | Understand flows, auth, data access in a big codebase | bulk-reader with precise questions; codegraph once installed |
 | Does the app actually work as-is? | karen (runs build and dev, clicks through critical flows) |
 | Backlog from the as-built state | product-manager |
+| Large new UI work on the adopted app | ux-ui-designer after PRD approval (optional; AGENT-ROUTING, Design step) |
 | As-built architecture and ADRs (L2+) | software-architect |
 | Safety net before refactors | developer writes characterization tests; ui-comprehensive-tester for flows |
 | Security findings from the scan | `security-audit-run` (guidance mode) for anything high or critical |

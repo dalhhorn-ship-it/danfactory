@@ -16,9 +16,10 @@
 | Adopt an existing build | in the other repo: `/danfactory:adopt` | bulk-reader (scan questions), karen (does it run?), product-manager (as-built backlog), software-architect (L2+) | mixed |
 | Goal | phase `brainstorm` | main agent + `brainstorm` skill (needs the user live) | – |
 | Plan | after choose-path; milestone start; backlog messy; after every slice (re-propose the build sequence before the dashboard refresh) | `product-manager` | sonnet |
-| Mission (one approval for a whole build) | the user wants a large ask built unattended / overnight: post the mission brief, wait for a clear yes, `python3 scripts/mission.py start`, then PRDs by mission, design, parallel build, morning report (docs/policies/mission.md) | main agent coordinates; `product-manager`, `software-architect`, `test-writer`, `developer` ×N, `reviewer` | mixed |
+| Mission (one approval for a whole build) | the user wants a large ask built unattended / overnight: post the mission brief, wait for a clear yes, `python3 scripts/mission.py start`, then PRDs by mission, UX design (if needed), architecture, parallel build, morning report (docs/policies/mission.md) | main agent coordinates; `product-manager`, `software-architect`, `test-writer`, `developer` ×N, `reviewer` | mixed |
 | PRD (gate) | any feature or behaviour change, before design or build; user approves in chat (docs/policies/prd-approval.md) | `product-manager`, then main agent presents and waits | sonnet |
 | Acceptance tests | after PRD approval at L2+ and in autonomy mode, before build: the test-writer writes and maps the tests, a separate fresh agent writes a throwaway implementation from the PRD alone into a scratch dir (the second reading), the coordinator runs `acceptance.py admit <slug> --reference-dir DIR`; ambiguities go back to the user as PRD questions | `test-writer`, then a fresh `developer` (scratch dir) or general-purpose agent | sonnet |
+| Design (UX/UI) | after PRD approval, before software-architect/developer, for a large change with user-facing UI (definition below); optional, recommended. Rounds are relayed by the coordinator (subagents cannot call each other); in mission mode questions become written assumptions in the design brief and mission Decision log, no stopping | `ux-ui-designer` | sonnet |
 | Design (software) | software-product / library-cli / infra-ops at L2+, or a risky or large feature at any level | `software-architect` | opus |
 | Design (spreadsheet/data) | data-spreadsheet path; restructuring a model | `spreadsheet-architect` | sonnet |
 | Build: small change (< ~50 lines, one area) | – | main agent | – |
@@ -42,6 +43,14 @@
 | Deploy | after every push | `deploy-watcher` (background) | haiku |
 | Security | on request / L3 release | `security-audit-run` skill | – |
 
+### Design step: when and who decides
+- **Large change** (design needed): the PRD's acceptance criteria add or change user-facing UI AND at least one holds: a new screen or flow; changes to two or more existing screens; a new user-facing feature at rigor L2+. Otherwise design is skipped.
+- The product-manager proposes in the PRD header; the user confirms at PRD approval (no extra gate). In mission mode the PM decides and logs it.
+- PRD header line `Design:` is: needed, skipped (reason) or n/a (no user-facing UI); once done: Design: done -> docs/design/<slug>/handoff.md.
+- In prototype-spike the designer is light: brief, flows, rough wireframes, no full handoff.
+- Rounds: the designer returns at (a) brief plus at most five questions, (b) brief and flows, (c) wireframes and UI direction, (d) handoff. The coordinator relays questions to the user, presents (a) and (c), asks `software-architect` (Q&A only) for the wireframe format after (b) and a feasibility review after (c).
+- Design system: `Design system:` line in OPERATING-MODEL.md (default `docs/design-system/`), passed in the brief.
+
 ## Verification ladder (per task, by rigor in OPERATING-MODEL.md)
 
 | Rigor | Always | Add when |
@@ -64,21 +73,22 @@ Milestone end (L2+): `karen` always; `jenny` when GOAL.md or a spec has more tha
 | "Is it over-built for our rigor level?" | `code-quality-pragmatist` |
 | "Does it follow CLAUDE.md and our policies?" | `claude-md-compliance-checker` |
 | "Feature work: developer or main agent?" | developer if specified and context-heavy or parallel; main agent if small or exploratory |
+| "Design: UX or architecture?" | screens, flows, states, copy, accessibility → ux-ui-designer; code structure, data, services → software-architect (it reviews the designer's output) |
 | "Design: which architect?" | code/services → software-architect; workbook/model → spreadsheet-architect; both if the product has both |
 
 ## Path rosters (defaults; choose-path writes the project's roster into OPERATING-MODEL.md and factory.json `agents.roster`)
 
 | Path | Roster |
 |---|---|
-| software-product | product-manager, software-architect, test-writer, developer, code-writer, test-runner, finder, reviewer, task-completion-validator, ui-comprehensive-tester, karen, deploy-watcher, doc-keeper |
+| software-product | product-manager, ux-ui-designer, software-architect, test-writer, developer, code-writer, test-runner, finder, reviewer, task-completion-validator, ui-comprehensive-tester, karen, deploy-watcher, doc-keeper |
 | library-cli | product-manager, software-architect, test-writer, developer, code-writer, test-runner, finder, reviewer, code-quality-pragmatist, doc-keeper |
 | data-spreadsheet | product-manager, spreadsheet-architect, data-builder, test-runner, reviewer, karen, doc-keeper |
 | documents-content | product-manager, reviewer, jenny, doc-keeper |
 | research-analysis | product-manager, bulk-reader, reviewer, jenny |
 | automation-script | developer, code-writer, test-runner, code-quality-pragmatist, deploy-watcher |
 | infra-ops | software-architect, developer, reviewer, claude-md-compliance-checker, deploy-watcher |
-| prototype-spike | developer, bulk-reader |
-| adopt-existing | bulk-reader, karen, product-manager, software-architect, developer, ui-comprehensive-tester, doc-keeper |
+| prototype-spike | developer, bulk-reader, ux-ui-designer |
+| adopt-existing | bulk-reader, karen, product-manager, ux-ui-designer, software-architect, developer, ui-comprehensive-tester, doc-keeper |
 
 `bulk-reader`, `test-runner` and `ultrathink-debugger` are available on every path when their trigger fires.
 
@@ -91,6 +101,7 @@ Works in every build mode, and for missions (docs/decisions/0012-mission-autopil
 5. PRDs and acceptance tests for independent features parallelise the same way.
 
 ## Changelog
+- 1.5.0 — 21 agents: `ux-ui-designer`, optional design step (UX-1).
 - 1.4.0 — Parallel build section and `build.max_parallel` (MISSION-5).
 - 1.3.1 — every agent file carries the `Finding things` index-first line (DOCS-1).
 - 1.3.0 — 20 agents: `finder` (issue ledger, ADR 0008) for software-product and library-cli (AUTO-3).
