@@ -96,3 +96,4 @@
 | docs/specs/size-monitoring.md | 49 | PRD: Size monitoring (is the template still… |
 | docs/specs/template-mode.md | 62 | PRD: Template mode (the template repo knows it… |
 | docs/specs/upstream-from-lpdan-2026-11.md | 24 | PRD: Upstream from lpdan: two lost security… |
+| docs/specs/ux-ui-designer-agent.md | 70 | PRD: ux-ui-designer agent (optional design… — sections: Problem:5, Goal and success…:8, Users and user stories:11, Scope:17, Non-goals:35, Acceptance criteria:42, UX / behaviour notes:54, Risks and assumptions:57, Effort and sequencing:63, Open questions:66 |
