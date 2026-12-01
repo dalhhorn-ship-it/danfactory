@@ -1,6 +1,6 @@
 # PRD: ux-ui-designer agent (optional design step after the PRD, before architect/developer)
 
-> Status: draft · Owner: product-manager · Backlog: proposed UX-1 (Unplanned, until the user picks a milestone)
+> Status: approved · 2026-12-01 · by user in chat · Owner: product-manager · Backlog: proposed UX-1 (Unplanned, until the user picks a milestone)
 
 ## Problem
 For large, user-facing changes the factory goes PRD -> software-architect -> developer. Nobody owns flows, screen states, copy, accessibility or the visual layer, so the developer guesses and the UI is reworked after build. The user wrote a complete `ux-ui-designer` agent and wants it as an optional but recommended step for large changes. Today it cannot slot in: the agent text assumes it can call the architect directly (subagents cannot call each other), asks questions mid-flow (mission mode forbids stopping), and nothing in routing, the PRD template or the operating model knows the step exists.
