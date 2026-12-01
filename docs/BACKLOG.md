@@ -75,5 +75,5 @@ Roadmap tab: item order here is the proposed sequence (numbered 1..N across both
 - [x] DASH-2 Dashboard delivery backflow: CI pass rate/time card, release cadence, table-form tech debt (docs/specs/dashboard-delivery-backflow.md) (M) #foundation
 - [x] DASH-3 Dashboard in IBM Carbon look: tokens, type, tiles, tables, tags, tabs, notifications, data-viz palette; offline inline CSS, light and dark (docs/specs/dashboard-carbon-design.md) (M) (release: v0.2) #feature
 - [x] PUSH-1 Push-time dashboard republish and tech-debt nudge: PostToolUse hook on successful git push rebuilds the dashboard and tells the agent to give the link and log shortcuts or say none; spike on first-republish cost first (docs/specs/push-dashboard-and-debt-nudge.md) (S) #foundation
-- [~] UX-1 ux-ui-designer agent: optional, recommended design step after PM and before architect/dev for large UI changes (docs/specs/ux-ui-designer-agent.md) (M) #process
+- [x] UX-1 ux-ui-designer agent: optional, recommended design step after PM and before architect/dev for large UI changes (docs/specs/ux-ui-designer-agent.md) (M) #process
 - [x] DASH-4 Roadmap view options: CSS-only sub-tabs for 6-month timeline, proposed Gantt (estimated from size) and release version view; Sequence stays default; best after DASH-3 (docs/specs/roadmap-view-options.md) (L) (release: v0.2) #feature

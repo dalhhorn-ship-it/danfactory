@@ -32,7 +32,7 @@
 | docs/BACKLOG.md | 79 | Milestones and work items; the dashboard… — sections: Milestone: M0 —…:10, Milestone: M1 —…:15, Milestone: M2 —…:22, Milestone: M3 —…:30, Milestone: M4 —…:40, Unplanned:49 |
 | docs/GOAL.md | 30 | The agreed goal for this project.… |
 | docs/OPERATING-MODEL.md | 38 | How this project is built: chosen… |
-| docs/TECH-DEBT.md | 35 | Known shortcuts and their cost; the… — sections: Open:7, Resolved:13 |
+| docs/TECH-DEBT.md | 36 | Known shortcuts and their cost; the… — sections: Open:7, Resolved:14 |
 | docs/decisions/0000-template.md | 15 | NNNN — Title |
 | docs/decisions/0001-use-danfactory-template.md | 12 | 0001 — Start from the danfactory template |
 | docs/decisions/0002-prd-approval-gate.md | 16 | 0002 — PRD approval gate before any build |

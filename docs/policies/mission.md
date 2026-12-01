@@ -8,7 +8,7 @@ Normal work needs the user's approval of every PRD (docs/policies/prd-approval.m
 ## The brief
 The main agent posts it in chat, then stops and waits. Plain words, short:
 1. **Request**: one or two lines.
-2. **Plan of attack**, as phases with the agent that does each: PM writes PRDs, architect designs, test-writer writes acceptance tests, developers build in parallel slices, reviewer and gate on each merge, karen and jenny at the end, morning report.
+2. **Plan of attack**, as phases with the agent that does each: PM writes PRDs, ux-ui-designer designs large UI changes (optional), architect designs, test-writer writes acceptance tests, developers build in parallel slices, reviewer and gate on each merge, karen and jenny at the end, morning report.
 3. **Scope in** and **scope out**: what may and may not be built.
 4. **Feature cap**: at most N features (default 5). "PM decides features" is fine inside the scope.
 5. **Caps**: budget in USD, hours, continuations (defaults 15, 10, 40). The agent never raises them.
