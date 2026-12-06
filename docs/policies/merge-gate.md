@@ -22,6 +22,7 @@
 | review | on `pull_request` events (`GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH`; CI sets `GH_TOKEN` and job permission `pull-requests: read`): the newest `factory-review: <verdict> sha=<sha>` PR comment (written only by `pr.py review`, docs/policies/pr-steward.md), trailers are ignored; elsewhere `Review:` trailers (last trailer block only) on the non-merge commits in range; commits touching only `docs/`, `metrics/`, root `*.md` or `.factory/HANDOFF.md` need none; advisory mode with unreviewed product commits is a pass ("advisory: no review on N product commit(s)"), required mode fails. PR marker: ship at the PR head sha passes, none is `review-missing`, another sha is `review-stale` (both required mode only, and only when a product commit is in range), fix-first at the head is `review-fix-first` | `review-missing` (required mode only), `review-stale` (required mode only), `review-fix-first` |
 | security | added lines of the diff against base (tracked files, committed plus working tree), plus untracked files for path rules | `secret-in-diff`, `env-file-added`, `unpinned-action`, `pipe-to-shell` |
 | size | `git diff --numstat` against base: product files over `budgets.size.file_lines_max` that the range grew, and product-code growth over `code_growth_30d_pct_warn` in 30 days (never fails; docs/policies/testing-and-metrics.md "Size budgets") | `file-over-size` (warn), `size-growth` (warn) |
+| changelog | template repo only (UPD-1): a range that changes product paths (same definition as `prd`, `evals/` excluded) must also change `CHANGELOG.md`; docs-only and test-only ranges pass; skipped in projects | `changelog-missing` (warn in `advisory`, the default; fail in `required`) |
 
 The `prd` check needs `.claude/hooks/_prd.py` (shared with the write guard); without it the check reports `skip`.
 
@@ -51,6 +52,7 @@ Tests live in `tests/acceptance/<slug>/` (protected path), test id `<slug>/<modu
 | protected | `["tests/acceptance/**"]` | globs (`**` crosses folders) that need the trailer |
 | prd | required | `off`, `advisory` (an uncovered product commit warns) or `required` (it fails). This template's own factory.json sets `advisory`: it predates the rule, so older history would fail. Projects keep `required`. |
 | review | advisory | `off`, `advisory` (missing review warns) or `required` (missing review fails) |
+| changelog | advisory | `off`, `advisory` or `required`; only read in the template repo |
 | security_ignore | `[".factory/tests/**", "evals/**"]` | globs the security scan skips (fixtures) |
 
 ## Security scan notes
