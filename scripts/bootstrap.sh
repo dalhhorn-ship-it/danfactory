@@ -55,6 +55,8 @@ if [ ! -f docs/TEMPLATE-GUIDE.md ]; then
 Built from the danfactory template (see docs/TEMPLATE-GUIDE.md). Goal: docs/GOAL.md · How we work: docs/OPERATING-MODEL.md · Status: \`python3 scripts/dashboard.py --open\`.
 MD
 fi
+# The template's CHANGELOG is the template's: the project keeps its own CHANGELOG.md (scripts/update.py reads this copy, UPD-1).
+[ ! -f CHANGELOG.md ] || [ -f docs/TEMPLATE-CHANGELOG.md ] || mv CHANGELOG.md docs/TEMPLATE-CHANGELOG.md
 # Clean records for the new project (TD-017): the template's own backlog, debt, PRDs, ADRs and learnings stay in the
 # template repo (and its git history); they would mislead the dashboard, the PRD gate and the finder here.
 python3 - <<'PY'
