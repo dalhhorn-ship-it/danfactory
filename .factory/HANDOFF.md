@@ -12,6 +12,8 @@ User (PM, Max personal plan; plain language, one recommendation) asked for templ
 - The user did NOT approve branch protection on main yet.
 - A safety check-in (send_later) fires ~07:27Z for PR #3.
 
+- Dry run of update.py against lpdan / productxmachina / minespel done; bugs fixed in 73eec87 + f081a87 (fallback ref never used as base). lpdan: 2 hand merges; productxmachina: 0 conflicts; minespel: adopt-existing path. Asked the user whether to run a real `apply` on productxmachina (needs their yes; pushes to that repo on a branch).
+
 ## Next steps
 1. Wait for PR #3 CI on f289cdd; act per the pr-steward skill.
 2. Act on the PR #3 review comment per the pr-steward skill (fix only blockers/failed gate; cap 3).
@@ -20,3 +22,11 @@ User (PM, Max personal plan; plain language, one recommendation) asked for templ
 ## Watch out
 - Only `gh api` REST works. Never merge PR #3 or push main.
 - Hooks block: `Review:` lines in commit messages; Bash commands mentioning the reviewer env variable (use Read/Grep); forced pushes while a steward loop is active.
+
+<!-- auto-snapshot:start -->
+## Auto snapshot before compaction (2026-12-06 13:11 UTC, auto)
+- Branch: claude/sleepy-bardeen-3khrl7 @ 73eec87
+- Uncommitted: none
+- In progress/blocked (BACKLOG): UPD-1 Template changelog + version, and `scripts/update.py` (status/plan/apply on a branch) so downstream projects pull the latest capabilities (docs/specs/template-update.md) (L; slices S,M-L,S,S; slices 1-3 built, 4 deferred (TD-042); kept [~] until `plan` ran against the real downstream repos, TD-041) #feature; UX-1 UX/UI design step: `ux-ui-designer` agent, `UI impact` PRD field, clickable mock as private artifact, user mock-approval gate for major UI, tester checks against the mock (docs/specs/ux-design-step.md) (M-L; slices S,S,M,M,S-M,S) #process; PR-1 PR steward: open the PR after push, post a severity-tagged review, fix failing gate/comments/conflicts on the branch (never merge or approve), observe-only approval hint (docs/specs/pr-steward.md) (L; slices S,S,S-M separation of duties,M,M,S; slices 1-4 done, 5-6 deferred) #process
+- Last commits: 73eec87 Fix update.py bugs found by a real dry run (resolve empty ref, full apply hint, refuse without factory.json, less noise) | 65cd97e handoff: all five features merged on the branch | f289cdd docs: changelog marks ROAD-1 done and records the CI fix
+<!-- auto-snapshot:end -->
