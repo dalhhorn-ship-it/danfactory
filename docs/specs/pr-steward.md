@@ -78,7 +78,7 @@ Technical foundation plus value. 1: S, 2: S, 3: S-M, 4: M, 5: M, 6: S; total abo
 
 ## Open questions
 1. Is a cap of 3 fix attempts per PR right, or do you prefer 2 (cheaper) or 5?
-2. Should slices 4-5 (hint and metrics) be built now, or deferred until you have merged about 10 PRs? Recommendation: defer.
+2. Should slices 5-6 (hint and metrics) be built now, or deferred until you have merged about 10 PRs? Recommendation: defer.
 3. Should the steward also fix `should-fix` review items on its own, or only blockers and failed gate? Recommendation: blockers and gate only; should-fix and nit are listed for you.
-5. Run the reviewer pass locally via `claude -p` (covered by Max) or in CI (needs a paid API key)? Recommendation: locally.
 4. Draft PRs or ready-for-review PRs by default? Recommendation: ready, since the gate must pass before ship.
+5. Run the reviewer pass locally via `claude -p` (covered by Max) or in CI (needs a paid API key)? Recommendation: locally.
