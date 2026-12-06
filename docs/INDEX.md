@@ -33,7 +33,7 @@
 | docs/BACKLOG.md | 83 | Milestones and work items; the dashboard reads… — sections: Milestone: M0 —…:10, Milestone: M1 —…:15, Milestone: M2 —…:22, Milestone: M3 —…:30, Milestone: M4 —…:40, Unplanned:49 |
 | docs/GOAL.md | 30 | The agreed goal for this project. Written by… |
 | docs/OPERATING-MODEL.md | 35 | How this project is built: chosen path(s),… |
-| docs/TECH-DEBT.md | 39 | Known shortcuts and their cost; the dashboard… — sections: Open:7, Resolved:16 |
+| docs/TECH-DEBT.md | 41 | Known shortcuts and their cost; the dashboard… — sections: Open:7, Resolved:18 |
 | docs/decisions/0000-template.md | 15 | NNNN — Title |
 | docs/decisions/0001-use-danfactory-template.md | 12 | 0001 — Start from the danfactory template |
 | docs/decisions/0002-prd-approval-gate.md | 16 | 0002 — PRD approval gate before any build |
@@ -68,7 +68,7 @@
 | docs/policies/evals-visualizations.md | 10 | Hook evidence, proof strength per task, the… |
 | docs/policies/evals.md | 38 | Behavioural evals for the factory: a fixed… — sections: Why:5, How to run:8, Rules:27 |
 | docs/policies/issue-ledger.md | 24 | Failing admitted acceptance tests become… |
-| docs/policies/merge-gate.md | 68 | One command, one verdict with reason codes,… — sections: Use:5, Checks, in order:11, Reading a verdict:30, Acceptance suite…:33, Trailers:42, Config (factory.json…:47, Security scan notes:56, Issue ledger:61, Honest limits:64 |
+| docs/policies/merge-gate.md | 70 | One command, one verdict with reason codes,… — sections: Use:5, Checks, in order:11, Reading a verdict:31, Acceptance suite…:34, Trailers:43, Config (factory.json…:48, Security scan notes:58, Issue ledger:63, Honest limits:66 |
 | docs/policies/mission.md | 38 | One approved brief lets the agent build… |
 | docs/policies/mock-approval.md | 25 | For major UI work the user clicks through and… |
 | docs/policies/pr-steward.md | 30 | PRD: docs/specs/pr-steward.md. Limits and… |
@@ -77,7 +77,7 @@
 | docs/policies/runner-safety.md | 19 | Part of the autonomy pack (ADR 0011). The… |
 | docs/policies/runner.md | 42 | Part of the autonomy pack (ADR 0011). A new… — sections: Start a run:7, What a run does:15, Parallel fixers and…:26, Caps:39 |
 | docs/policies/security.md | 32 | Secure defaults always; guards block known… |
-| docs/policies/template-maintenance.md | 11 | How a checkout is recognised as the template… |
+| docs/policies/template-maintenance.md | 19 | How a checkout is recognised as the template… |
 | docs/policies/testing-and-metrics.md | 28 | Fast feedback is a feature. Measure test time,… |
 | docs/policies/token-economy.md | 35 | Spend tokens on decisions, not on moving… |
 | docs/specs/_TEMPLATE.md | 35 | PRD: <feature name> |
@@ -99,11 +99,11 @@
 | docs/specs/prd-write-guard.md | 39 | PRD: PRD write guard (enforce "no approved… |
 | docs/specs/project-working-name.md | 53 | PRD: Working project name, never "Untitled" |
 | docs/specs/push-dashboard-and-debt-nudge.md | 67 | PRD: Push-time dashboard republish and… — sections: Scope:16, Acceptance criteria:30, Open questions:57, Decisions (user,…:63 |
-| docs/specs/roadmap-choicepoints.md | 55 | PRD: Proposed roadmap as choice points |
+| docs/specs/roadmap-choicepoints.md | 60 | PRD: Proposed roadmap as choice points |
 | docs/specs/roadmap-view-options.md | 90 | PRD: Roadmap view options (6-month timeline,… — sections: Scope:21, Acceptance criteria:39, Open questions:80, Decisions (user,…:89 |
 | docs/specs/security-hardening-audit-1.md | 82 | PRD: Security hardening after audit run-1 — sections: Scope:17, Acceptance criteria:37, Decisions at…:68, Open questions:76 |
 | docs/specs/size-monitoring.md | 49 | PRD: Size monitoring (is the template still… |
 | docs/specs/template-mode.md | 62 | PRD: Template mode (the template repo knows it… |
-| docs/specs/template-update.md | 61 | PRD: Template update and changelog — sections: Scope:17, Acceptance criteria:34, Open questions:58 |
+| docs/specs/template-update.md | 67 | PRD: Template update and changelog — sections: Scope:17, Acceptance criteria:34, Open questions:58, Decisions (user,…:63 |
 | docs/specs/upstream-from-lpdan-2026-11.md | 24 | PRD: Upstream from lpdan: two lost security… |
 | docs/specs/ux-design-step.md | 65 | PRD: UX design step and mock approval gate — sections: Scope:16, Acceptance criteria:31, Open questions:53, Decisions (user,…:59 |
