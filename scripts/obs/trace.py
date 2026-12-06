@@ -30,7 +30,7 @@ def _item(raw, prd, log, comp_paths, test_paths):
         stems = [p.rsplit("/", 1)[-1].rsplit(".", 1)[0].lower() for p in comps]
         tests = sorted(t for t in test_paths if any(len(s) > 2 and s in t.lower() for s in stems))
     broken = []
-    if raw["state"] != "dropped":
+    if raw["state"] not in ("dropped", "proposed"):
         if not iid and not commits:
             broken.append("no ID or slug refs")
         if raw["state"] == "done" and not commits:

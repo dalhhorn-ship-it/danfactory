@@ -32,7 +32,6 @@ class T(unittest.TestCase):
         ms = dashboard.parse_backlog(BL)
         st = [i["state"] for i in ms[0]["items"]]
         self.assertEqual(st, ["done", "todo", "proposed", "proposed"])
-        self.assertIn("[ ]", "- [ ] x")
         other = dashboard.parse_backlog("## Milestone: M\n- [~] A-1 a\n- [!] A-2 b\n- [-] A-3 c\n")[0]["items"]
         self.assertEqual([i["state"] for i in other], ["doing", "blocked", "dropped"])
 
@@ -104,6 +103,45 @@ class T(unittest.TestCase):
         open(os.path.join(d, "docs/BACKLOG.md"), "w").write("## Milestone: M\n- [~] AAA-3 x (docs/specs/x.md)\n")
         self.assertEqual(_prd.in_progress_approved(d), ["x"])
 
+
+    def _base(self):
+        ms = dashboard.parse_backlog("## Milestone: M1 - Build\n- [?] AAA-3 Idea (S) - why next: x\n- [ ] AAA-2 Real (S)\n")
+        return {"progress": {"milestones": ms}}
+
+    def test_ac7_gates_flow_trace_ignore_proposed(self):
+        import tempfile
+        from obs import tab_gates, tab_flow, trace
+        root = tempfile.mkdtemp()
+        base = self._base()
+        ids = [i["id"] for i in tab_gates.collect(root, base)["items"]]
+        self.assertEqual(ids, ["AAA-2"])
+        fl = tab_flow.collect(root, base)
+        self.assertEqual([i["id"] for i in fl["items"]], ["AAA-2"])
+        raw = base["progress"]["milestones"][0]["items"][0]
+        self.assertEqual(raw["state"], "proposed")
+        self.assertEqual(trace._item(raw, {"slug": "x"}, [], [], [])["broken"], [])
+
+    def test_ac7_hooks_and_runner_ignore_proposed(self):
+        import tempfile
+        import _mission
+        import _prd
+        self.assertIsNone(_mission.ITEM_RE.match("- [?] AAA-3 Idea - why next: x"))
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "docs/specs"))
+        line = "- [?] AAA-3 Idea (docs/specs/x.md)\n"
+        open(os.path.join(d, "docs/BACKLOG.md"), "w").write("## Milestone: M1 - Build\n" + line)
+        open(os.path.join(d, "docs/specs/x.md"), "w").write("# PRD: x\n> Status: approved - 2026-01-01 - by user in chat\n")
+        self.assertEqual(_mission.items(d, {"milestone": "M1 - Build"}), [])
+        self.assertEqual(_prd.backlog_items(d), [])
+        self.assertEqual(_prd.approving_slug(d, "AAA-3"), "")
+        self.assertEqual(_prd.in_progress_approved(d), [])
+        if os.path.isfile(os.path.join(ROOT, "scripts", "runner_pick.py")):  # absent in light packs
+            import runner_pick
+            open(os.path.join(d, "docs/specs/x.md"), "w").write(
+                "# PRD: x\n> Status: approved - 2026-01-01 - by user in chat - Backlog: AAA-3\n")
+            self.assertEqual(runner_pick.in_progress_slugs(d), set())
+            open(os.path.join(d, "docs/BACKLOG.md"), "w").write("## Milestone: M1 - Build\n" + line.replace("[?]", "[~]"))
+            self.assertEqual(runner_pick.in_progress_slugs(d), {"x"})  # control: same item as [~] counts
 
 if __name__ == "__main__":
     unittest.main()
