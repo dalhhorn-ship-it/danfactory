@@ -57,6 +57,9 @@
   "build": {
     "max_parallel": 3
   },
+  "pr": {
+    "steward_max_attempts": 3
+  },
   "gate": {
     "base_branch": "main",
     "protected": ["tests/acceptance/**"],

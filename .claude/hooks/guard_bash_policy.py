@@ -23,6 +23,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import ROOT, block, read_event  # noqa: E402
 import _reviewguard  # noqa: E402
+import _stewardguard  # noqa: E402
 from _secretreads import DOTGLOB, GIT_VALUE_GLOBALS, check_secrets, find_check  # noqa: E402
 
 MAX_DEPTH = 8
@@ -378,6 +379,9 @@ def git(args, envs):
     if hookspath:
         hooks_block("`-c core.hooksPath=` replaces the hooks directory")
     if sub == "push":
+        why = _stewardguard.check_push(rest, CWD[0], ROOT)
+        if why:
+            block(why)
         if envs & {"CI", "GITHUB_ACTIONS"}:
             hooks_block("a `CI=`/`GITHUB_ACTIONS=` prefix makes the pre-push hook skip")
         for a in rest:

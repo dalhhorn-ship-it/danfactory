@@ -51,7 +51,7 @@
 | docs/design/README.md | 9 | One folder per UI feature, written by… |
 | docs/design/_TEMPLATE/README.md | 28 | PRD: docs/specs/<slug>.md · Design system:… |
 | docs/missions/_TEMPLATE.md | 23 | Copy to docs/missions/<slug>.md with `python3… |
-| docs/operating-model/AGENT-ROUTING.md | 102 | Which agent gets involved when. The main agent… — sections: Principles:5, By moment:12, Verification ladder…:46, Tie-breakers…:57, Path rosters…:71, Parallel build:87, Changelog:95 |
+| docs/operating-model/AGENT-ROUTING.md | 103 | Which agent gets involved when. The main agent… — sections: Principles:5, By moment:12, Verification ladder…:47, Tie-breakers…:58, Path rosters…:72, Parallel build:88, Changelog:96 |
 | docs/operating-model/DECISION-TREE.md | 81 | Picks the operating model for a goal. Version… |
 | docs/operating-model/LEARNINGS.md | 59 | Append-only log written by `retro`. Each entry… — sections: Entries:14 |
 | docs/operating-model/paths/adopt-existing.md | 60 | Bringing an existing build (Lovable, Bolt, v0,… |
@@ -71,7 +71,7 @@
 | docs/policies/merge-gate.md | 68 | One command, one verdict with reason codes,… — sections: Use:5, Checks, in order:11, Reading a verdict:30, Acceptance suite…:33, Trailers:42, Config (factory.json…:47, Security scan notes:56, Issue ledger:61, Honest limits:64 |
 | docs/policies/mission.md | 38 | One approved brief lets the agent build… |
 | docs/policies/mock-approval.md | 25 | For major UI work the user clicks through and… |
-| docs/policies/pr-steward.md | 21 | PRD: docs/specs/pr-steward.md. Limits and… |
+| docs/policies/pr-steward.md | 30 | PRD: docs/specs/pr-steward.md. Limits and… |
 | docs/policies/prd-approval.md | 32 | No feature work starts until the… — sections: When it applies:5, Flow:14, Enforcement:23 |
 | docs/policies/runner-release.md | 20 | Part of the autonomy pack (ADR 0011). How you… |
 | docs/policies/runner-safety.md | 19 | Part of the autonomy pack (ADR 0011). The… |

@@ -24,6 +24,7 @@ security-audit-output/
 /dashboard/
 metrics/records.local.jsonl
 metrics/pr-review.last.json
+metrics/pr-steward.json
 metrics/REPORT.md
 # agent worktrees (temporary, per session)
 .claude/worktrees/
