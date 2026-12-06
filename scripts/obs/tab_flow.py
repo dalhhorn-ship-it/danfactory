@@ -139,7 +139,7 @@ def collect(root, base):
     for ms in (base.get("progress") or {}).get("milestones", []):
         for i in ms["items"]:
             m = S.ID_RE.match(i["title"])
-            if not m or i["state"] == "dropped":
+            if not m or i["state"] in ("dropped", "proposed"):
                 continue
             iid = m.group(1)
             title = i["title"][len(iid):].strip()

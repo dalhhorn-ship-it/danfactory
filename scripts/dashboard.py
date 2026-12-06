@@ -83,7 +83,7 @@ def collect():
     f = metrics.factory()
     backlog = parse_backlog(read("docs/BACKLOG.md"))
     items = [i for m in backlog for i in m["items"]]
-    counts = {s: sum(i["state"] == s for i in items) for s in ("todo", "doing", "blocked", "done", "dropped")}
+    counts = {s: sum(i["state"] == s for i in items) for s in ("todo", "doing", "blocked", "done", "dropped", "proposed")}
     debt = parse_debt(read("docs/TECH-DEBT.md"))
     open_debt = [d for d in debt if d["open"]]
     planned = [m for m in backlog if m["total"]]
@@ -188,6 +188,9 @@ def render_roadmap(rm):
             '<span class="size">%s</span>' % e(c["size"]) if c["size"] else "",
             '<span class="state">%s</span>' % e(c["state"]) if c["state"] in ("doing", "blocked") else ""])
         num = '<span class="seq">%d</span>' % c["seq"] if c["seq"] else '<span class="seq">&#10003;</span>'
+        if c["state"] == "proposed":
+            num = '<span class="seq" aria-hidden="true">&#9670;</span>'
+            badges = '<span class="cp-label">choice point - needs your yes</span>' + badges
         return '<li class="rm-card %s">%s<span class="t">%s</span>%s</li>' % (
             e(c["state"]), num, e(c["title"]), '<span class="b">%s</span>' % badges if badges else "")
 
@@ -210,11 +213,14 @@ def render_roadmap(rm):
             key, "".join(card(x) for x in c["lanes"][key]) or '<li class="muted small">–</li>') for c in cols)
     grid = ('<div class="scroll"><div class="rm" style="--cols:%d"><div class="rm-corner"></div>%s%s</div></div>'
             % (len(cols), head, rows)) if cols else '<p class="muted">Everything planned is done. Add the next milestone to docs/BACKLOG.md.</p>'
+    legend = ('<p class="rm-legend small"><span class="rm-card agreed-key">agreed</span> you said yes (or approved its PRD) '
+              '<span class="rm-card proposed-key">&#9670; choice point</span> proposed by the factory, needs your yes in chat</p>'
+              if rm.get("proposed") else "")
     return ('<div class="card"><h2>Roadmap: proposed sequence</h2>'
             '<p class="muted small">Numbers are the proposed build order across both lanes (1 = next up), following '
             'milestone and item order in docs/BACKLOG.md; the line under a milestone says why. Lanes come from tags; '
-            'open items in docs/TECH-DEBT.md continue the sequence in the foundation lane.</p>%s%s%s</div>'
-            % (nxt, done, grid))
+            'open items in docs/TECH-DEBT.md continue the sequence in the foundation lane.</p>%s%s%s%s</div>'
+            % (legend, nxt, done, grid))
 
 
 def tab_parts(d):
@@ -348,7 +354,8 @@ def summary(d):
         "| Version | %s (%s) |" % (md(d["versions"]["current"]), md(d["versions"]["sha"] or "–")),
     ] + ([] if tm else [
         "| Progress | %d%% — %d done, %d doing, %d blocked, %d todo |" % (
-            d["progress"]["pct"], bl["done"], bl["doing"], bl["blocked"], bl["todo"])]) + [
+            d["progress"]["pct"], bl["done"], bl["doing"], bl["blocked"], bl["todo"])]) + (
+        ["| Choice points | %d proposed, need your yes |" % bl["proposed"]] if bl.get("proposed") else []) + [
         "| Tests | %s (budget %ss), pass rate %s |" % (fmt_num(m["test_seconds"], "s", 1), m["test_budget"],
                                                      fmt_num(m["pass_rate"], "%")),
         "| Coverage | %s (min %s%%) |" % (fmt_num(m["coverage"], "%", 1), m["coverage_min"]),
