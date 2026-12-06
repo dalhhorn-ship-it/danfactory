@@ -42,7 +42,7 @@ class Smoke:
         cls.env = dict(os.environ, GIT_CEILING_DIRECTORIES=cls.tmp, GIT_TERMINAL_PROMPT="0", GIT_CONFIG_COUNT="1",
                        GIT_CONFIG_KEY_0="url.%s.insteadOf" % os.path.join(cls.tmp, "upstream.git"),
                        GIT_CONFIG_VALUE_0="https://github.com/" + src)
-        for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GITHUB_EVENT_NAME", "GITHUB_EVENT_PATH"):  # no real PR event in the temp project
             cls.env.pop(k, None)
         names = subprocess.run(["git", "-C", ROOT, "ls-files", "-co", "--exclude-standard", "-z"], capture_output=True,
                                text=True, check=True).stdout.split("\0")

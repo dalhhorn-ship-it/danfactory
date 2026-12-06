@@ -42,7 +42,7 @@
   {"id": "docs/policies/merge-gate.md", "title": "Policy: merge gate", "lines": 68, "summary": "One command, one verdict with reason codes, the same locally and in CI. Design:\u2026"},
   {"id": "docs/policies/mission.md", "title": "Policy: Mission autopilot", "lines": 38, "summary": "One approved brief lets the agent build several features without asking again, inside a\u2026"},
   {"id": "docs/policies/mock-approval.md", "title": "Policy: mock before build (major UI)", "lines": 25, "summary": "For major UI work the user clicks through and approves a low-fidelity mock in chat\u2026"},
-  {"id": "docs/policies/pr-steward.md", "title": "Policy: PR steward (open the PR, independent review, separation of duties)", "lines": 19, "summary": "PRD: docs/specs/pr-steward.md. Limits and reasons:\u2026"},
+  {"id": "docs/policies/pr-steward.md", "title": "Policy: PR steward (open the PR, independent review, separation of duties)", "lines": 21, "summary": "PRD: docs/specs/pr-steward.md. Limits and reasons:\u2026"},
   {"id": "docs/policies/prd-approval.md", "title": "Policy: PRD before build", "lines": 32, "summary": "No feature work starts until the product-manager has written a PRD and the user has\u2026"},
   {"id": "docs/policies/runner-release.md", "title": "Policy: fixer runner, release and learning", "lines": 20, "summary": "Part of the autonomy pack (ADR 0011). How you promote what the runner merged to staging,\u2026"},
   {"id": "docs/policies/runner-safety.md", "title": "Policy: fixer runner, safety and limits", "lines": 19, "summary": "Part of the autonomy pack (ADR 0011). The second reading of acceptance tests and the\u2026"},

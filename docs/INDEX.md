@@ -71,7 +71,7 @@
 | docs/policies/merge-gate.md | 68 | One command, one verdict with reason codes,… — sections: Use:5, Checks, in order:11, Reading a verdict:30, Acceptance suite…:33, Trailers:42, Config (factory.json…:47, Security scan notes:56, Issue ledger:61, Honest limits:64 |
 | docs/policies/mission.md | 38 | One approved brief lets the agent build… |
 | docs/policies/mock-approval.md | 25 | For major UI work the user clicks through and… |
-| docs/policies/pr-steward.md | 19 | PRD: docs/specs/pr-steward.md. Limits and… |
+| docs/policies/pr-steward.md | 21 | PRD: docs/specs/pr-steward.md. Limits and… |
 | docs/policies/prd-approval.md | 32 | No feature work starts until the… — sections: When it applies:5, Flow:14, Enforcement:23 |
 | docs/policies/runner-release.md | 20 | Part of the autonomy pack (ADR 0011). How you… |
 | docs/policies/runner-safety.md | 19 | Part of the autonomy pack (ADR 0011). The… |
