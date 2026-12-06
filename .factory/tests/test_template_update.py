@@ -80,6 +80,8 @@ class Env(unittest.TestCase):
                   "autonomy/x.py": "x = 1\n", ".factory/tests/test_t.py": "t = 1\n"}
         for k, v in files1.items():
             put(cls.up, k, v)
+        put(cls.up, "scripts/run.sh", "echo run\n")
+        os.chmod(os.path.join(cls.up, "scripts/run.sh"), 0o755)
         g(cls.up, "add", "-A")
         g(cls.up, "commit", "-q", "-m", "c1")
         cls.c1 = g(cls.up, "rev-parse", "HEAD")
@@ -90,7 +92,7 @@ class Env(unittest.TestCase):
         put(cls.up, "scripts/b.txt", BODY.replace("line4", "line4 UPSTREAM"))
         put(cls.up, "scripts/c.txt", "c new\n")
         put(cls.up, "scripts/migrations/1.1.0.py",
-            "import os\nif not os.path.exists('mig.txt'):\n    open('mig.txt', 'w').write('migrated\\n')\n")
+            "import os, sys\nif os.environ.get('UPD_FAIL_MIG'):\n    sys.exit(3)\nif not os.path.exists('mig.txt'):\n    open('mig.txt', 'w').write('migrated\\n')\n")
         put(cls.up, "docs/GOAL.md", "template goal v2\n")
         put(cls.up, "docs/BACKLOG.md", "template backlog v2\n")
         put(cls.up, "docs/specs/_TEMPLATE.md", "spec template v2\n")
@@ -122,14 +124,14 @@ class Env(unittest.TestCase):
         f["packs"] = {"autonomy": True}
         put(self.proj, "factory.json", json.dumps(f, indent=2) + "\n")
         for rel, txt in {"scripts/a.txt": "a v1\n", "scripts/b.txt": BODY.replace("line4", "line4 LOCAL"), "scripts/gone.txt": "gone\n",
-                         "scripts/check.sh": CHECK_SH, "docs/GOAL.md": "my goal\n", "docs/BACKLOG.md": "my backlog\n",
+                         "scripts/check.sh": CHECK_SH, "scripts/run.sh": "echo run\n", "docs/GOAL.md": "my goal\n", "docs/BACKLOG.md": "my backlog\n",
                          "docs/specs/mine.md": "my spec\n", "docs/TEMPLATE-GUIDE.md": "template readme v1\n", "README.md": "my readme\n",
                          "autonomy/x.py": "x = 1\n", "packs/autonomy.json": json.dumps({"files": ["autonomy/x.py"], "tests": []}, indent=1) + "\n",
                          "docs/specs/_TEMPLATE.md": "spec template v1\n"}.items():
             put(self.proj, rel, txt)
         # hashes as bootstrap recorded them: only the unedited template files
         update.tplfiles.write(self.proj, {p: update.tplfiles.blob_hash(os.path.join(self.proj, p)) for p in
-                                          ("scripts/a.txt", "scripts/gone.txt", "scripts/check.sh", "autonomy/x.py", "docs/TEMPLATE-GUIDE.md",
+                                          ("scripts/a.txt", "scripts/gone.txt", "scripts/check.sh", "scripts/run.sh", "autonomy/x.py", "docs/TEMPLATE-GUIDE.md",
                                            "docs/specs/_TEMPLATE.md")})
         g(self.proj, "add", "-A")
         g(self.proj, "commit", "-q", "-m", "project")
@@ -422,6 +424,120 @@ class Apply(Env):
         self.assertEqual(rc, 1)
         self.assertIn("tests: FAILED", out)
         self.assertEqual(g(self.proj, "rev-parse", "--abbrev-ref", "HEAD"), "template-update-1.1.0")  # on its own branch, never pushed
+
+
+class Review(Env):
+    def commit_all(self, msg="x"):
+        g(self.proj, "add", "-A")
+        g(self.proj, "commit", "-q", "-m", msg)
+
+    def test_commit_hook_rejection_is_never_bypassed(self):
+        put(self.proj, "hooks/pre-commit", "#!/bin/sh\necho HOOK-SAYS-NO >&2\nexit 1\n")
+        os.chmod(os.path.join(self.proj, "hooks/pre-commit"), 0o755)
+        self.commit_all("hook")
+        g(self.proj, "config", "core.hooksPath", "hooks")
+        head = g(self.proj, "rev-parse", "HEAD")
+        rc, out, err = self.run_cmd("apply")
+        self.assertEqual(rc, 1)
+        self.assertIn("HOOK-SAYS-NO", out)
+        self.assertIn("commit failed: fix and commit yourself", out)
+        self.assertEqual(g(self.proj, "rev-parse", "HEAD"), head)  # nothing committed
+        self.assertEqual(g(self.proj, "rev-parse", "--abbrev-ref", "HEAD"), "template-update-1.1.0")
+        self.assertIn("scripts/a.txt", g(self.proj, "diff", "--cached", "--name-only"))  # staged for the user
+
+    def test_session_hint_makes_only_the_cheap_calls_and_caches_failure(self):
+        calls = []
+        real = update.git
+
+        def spy(args, cwd, **kw):
+            calls.append(args)
+            return real(args, cwd, **kw)
+
+        update.git = spy
+        try:
+            update.session_hint(self.proj)
+            names = [c[0] for c in calls]
+            self.assertLessEqual(len(calls), 6)
+            self.assertTrue(set(names) <= {"ls-remote", "init", "remote", "fetch", "cat-file"}, names)
+            self.assertIn("--filter=blob:none", next(c for c in calls if c[0] == "fetch"))
+            self.assertNotIn("ls-tree", names)
+            f = self.factory()
+            f["template"]["source_repo"] = os.path.join(self.tmp, "nowhere")
+            self.save_factory(f)
+            os.remove(os.path.join(self.proj, update.CACHE))
+            calls.clear()
+            self.assertEqual(update.session_hint(self.proj), "")
+            self.assertEqual([c[0] for c in calls], ["ls-remote"])  # one failed try, then
+            calls.clear()
+            self.assertEqual(update.session_hint(self.proj), "")
+            self.assertEqual(calls, [])  # no retry until tomorrow
+        finally:
+            update.git = real
+
+    def test_unsafe_upstream_paths_are_rejected(self):
+        for bad in ("/etc/passwd", "../x", "a/../x", "a//b", "./a", ".git/config", "a/.GIT/x", "a/.Git", "", "a\\b"):
+            self.assertFalse(update.safe_upstream_path(bad), bad)
+        for ok in ("a", "scripts/a.txt", ".github/ci.yml", ".githooks/x", "a/.gitignore"):
+            self.assertTrue(update.safe_upstream_path(ok), ok)
+
+    def test_a_symlinked_directory_cannot_redirect_a_write_and_apply_recovers(self):
+        outside = os.path.join(self.tmp, "outside-%d" % time.monotonic_ns())
+        os.makedirs(outside)
+        shutil.rmtree(os.path.join(self.proj, "autonomy"))
+        os.symlink(outside, os.path.join(self.proj, "autonomy"))
+        self.commit_all("symlink")
+        orig = g(self.proj, "rev-parse", "--abbrev-ref", "HEAD")
+        head = g(self.proj, "rev-parse", "HEAD")
+        rc, out, err = self.run_cmd("apply")
+        self.assertEqual(rc, 1)
+        self.assertIn("symlink", err)
+        self.assertEqual(os.listdir(outside), [])
+        self.assertIn("nothing was committed", out)  # recovery: back on the original branch, new branch gone
+        self.assertEqual(g(self.proj, "rev-parse", "--abbrev-ref", "HEAD"), orig)
+        self.assertEqual(g(self.proj, "rev-parse", "HEAD"), head)
+        self.assertEqual(g(self.proj, "branch", "--list", "template-update-*"), "")
+        self.assertEqual(g(self.proj, "status", "--porcelain"), "")
+        self.assertEqual(slurp(self.proj, "scripts/a.txt"), "a v1\n")
+
+    def test_failed_migration_keeps_the_old_version_and_is_selected_again(self):
+        os.environ["UPD_FAIL_MIG"] = "1"
+        try:
+            rc, out, _ = self.run_cmd("apply")
+        finally:
+            del os.environ["UPD_FAIL_MIG"]
+        self.assertEqual(rc, 1)
+        self.assertIn("MIGRATION FAILED 1.1.0", out)
+        f = self.factory()
+        self.assertEqual((f["template"]["version"], f["template"]["ref"]), ("1.0.0", self.c1))
+        self.assertNotIn("migrated", f["template"])
+        g(self.proj, "checkout", "-q", "-")
+        g(self.proj, "branch", "-D", "template-update-1.1.0")
+        rc, out, _ = self.run_cmd("plan")
+        self.assertIn("migrations that apply will run: 1.1.0", out)
+        self.run_cmd("apply")
+        self.assertEqual(slurp(self.proj, "mig.txt"), "migrated\n")
+        self.assertEqual(self.factory()["template"]["version"], "1.1.0")
+
+    def test_a_source_starting_with_a_dash_is_refused(self):
+        f = self.factory()
+        f["template"]["source_repo"] = "--upload-pack=touch-evil"
+        self.save_factory(f)
+        rc, out, err = self.run_cmd("status")
+        self.assertEqual(rc, 1)
+        self.assertIn("starts with '-'", err)
+
+    def test_plan_prints_the_full_target_sha_and_the_apply_line(self):
+        _, out, _ = self.run_cmd("plan")
+        self.assertIn(self.c2, out)
+        self.assertIn("apply --to " + self.c2, out)
+        self.assertIn("migrations that apply will run: 1.1.0", out)
+        rc, out, err = self.run_cmd("apply", "--to", self.c2)
+        self.assertEqual(self.factory()["template"]["ref"], self.c2)
+
+    def test_executable_bit_is_applied_even_when_content_is_identical(self):
+        self.assertFalse(os.access(os.path.join(self.proj, "scripts/run.sh"), os.X_OK))
+        self.run_cmd("apply")
+        self.assertTrue(os.access(os.path.join(self.proj, "scripts/run.sh"), os.X_OK))
 
 
 class Wiring(unittest.TestCase):

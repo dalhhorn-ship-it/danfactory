@@ -93,6 +93,27 @@ def is_owned(local):
     return local.startswith(".factory/") and not local.startswith(".factory/tests/")
 
 
+def safe_upstream_path(p):
+    """True for a plain relative path: no absolute path, empty/./.. component or .git component (any case, any depth)."""
+    if not p or p.startswith("/") or "\\" in p or "\0" in p:
+        return False
+    return all(c not in ("", ".", "..") and c.lower() != ".git" for c in p.split("/"))
+
+
+def check_dest(root, dest):
+    """Refuse a write or delete that would leave the repo: dest or any existing parent that is a symlink, or a realpath outside root."""
+    rroot = os.path.realpath(root)
+    rel = os.path.relpath(dest, root)
+    cur = root
+    for part in rel.split(os.sep):
+        cur = os.path.join(cur, part)
+        if os.path.islink(cur):
+            raise UpdateError("refusing to write through the symlink %s" % os.path.relpath(cur, root))
+    real = os.path.realpath(dest)
+    if real != rroot and not real.startswith(rroot + os.sep):
+        raise UpdateError("refusing to write outside the project: %s" % rel)
+
+
 def local_of(up):
     return MAPPED.get(up, up)
 
@@ -126,8 +147,12 @@ class Upstream:
             self.close()
             raise Offline("could not fetch %s from %s" % (new[:10], url))
         self.old_ok = bool(old) and git(["fetch", "--quiet", "--depth", "1", "origin", old], self.dir, timeout=timeout).returncode == 0
-        self.tree = self._tree(new)
-        self.old_tree = self._tree(old) if self.old_ok else {}
+        try:
+            self.tree = self._tree(new)
+            self.old_tree = self._tree(old) if self.old_ok else {}
+        except UpdateError:
+            self.close()
+            raise
 
     def _tree(self, commit):
         out = {}
@@ -135,7 +160,9 @@ class Upstream:
         for rec in p.stdout.decode("utf-8", "replace").split("\0"):
             meta, _, path = rec.partition("\t")
             parts = meta.split()
-            if len(parts) == 3 and parts[1] == "blob" and parts[0] in ("100644", "100755") and ".git" not in path.split("/")[:1]:
+            if len(parts) == 3 and parts[1] == "blob" and parts[0] in ("100644", "100755") and path:
+                if not safe_upstream_path(path):
+                    raise UpdateError("the template holds an unsafe path %r; not applying anything from it" % path)
                 out[path] = (parts[2], parts[0] == "100755")
         return out
 
@@ -165,7 +192,7 @@ def parse_json_text(t):
 
 
 def latest_head(url):
-    p = git(["ls-remote", url, "HEAD"], ROOT, timeout=40)
+    p = git(["ls-remote", "--", url, "HEAD"], ROOT, timeout=40)
     out = txt(p)
     if p.returncode or not out or not SHA_RE.match(out.split()[0]):
         raise Offline("could not reach %s" % url)
@@ -188,6 +215,8 @@ class Ctx:
             self.url = template_ref.source_url(self.source)
         except ValueError as ex:
             raise UpdateError(str(ex))
+        if self.url.startswith("-"):
+            raise UpdateError("the template source %r starts with '-'; refusing" % self.source)
         if self.ref and not SHA_RE.match(self.ref):
             raise UpdateError("--ref / template.ref must be a full 40-hex commit SHA")
 
@@ -397,10 +426,14 @@ def cmd_plan(root, opts, out=print):
         out("plan: offline (%s); nothing changed" % ex)
         return 0
     try:
-        out("plan: v%s -> v%s (%s -> %s); nothing is changed by `plan`" % (ctx.version or "?", up.version() or "?", (ctx.ref or "no ref")[:10], new[:10]))
+        out("plan: v%s -> v%s (%s -> %s); nothing is changed by `plan`" % (ctx.version or "?", up.version() or "?", (ctx.ref or "no ref")[:10], new))
         if ctx.note:
             out("note: " + ctx.note)
         print_plan(make_plan(ctx, up), out, diff=bool(opts.get("diff")))
+        mig = migrations(up, ctx.version, up.version(), list((ctx.factory.get("template") or {}).get("migrated") or []))
+        if mig:
+            out("migrations that apply will run: " + ", ".join(mig))
+        out("apply exactly this plan with: python3 scripts/update.py apply --to %s" % new)
     finally:
         up.close()
     return 0
@@ -449,7 +482,7 @@ def cmd_apply(root, opts, out=print):
         out("apply: offline (%s); nothing changed" % ex)
         return 0
     try:
-        if new == ctx.ref and not opts.get("to"):
+        if new == ctx.ref:
             out("template is up to date: v%s (%s); nothing to apply" % (ctx.version or "?", new[:10]))
             return 0
         version = up.version()
@@ -457,12 +490,29 @@ def cmd_apply(root, opts, out=print):
         if git(["rev-parse", "--verify", "--quiet", "refs/heads/" + branch], root).returncode == 0:
             raise UpdateError("branch %s already exists; delete it or finish that update first" % branch)
         rows = make_plan(ctx, up)
+        orig = txt(git(["rev-parse", "--abbrev-ref", "HEAD"], root))
+        start = txt(git(["rev-parse", "HEAD"], root))
+        if orig == "HEAD":
+            orig = start
         if git(["checkout", "-q", "-b", branch], root).returncode:
             raise UpdateError("could not create branch " + branch)
         out("apply: branch %s, v%s -> v%s" % (branch, ctx.version or "?", version or "?"))
         if ctx.note:
             out("note: " + ctx.note)
-        return finish_apply(ctx, up, rows, new, version, branch, bool(opts.get("prune")), out)
+        try:
+            return finish_apply(ctx, up, rows, new, version, branch, bool(opts.get("prune")), out)
+        except BaseException as ex:  # noqa: BLE001 - leave the project as it was when nothing was committed
+            if txt(git(["rev-parse", "HEAD"], root)) == start:
+                git(["reset", "-q", "--hard"], root)
+                git(["clean", "-fdq"], root)
+                git(["checkout", "-q", orig], root)
+                git(["branch", "-D", branch], root)
+                out("apply failed (%s); nothing was committed: the working tree is back on %s and branch %s is deleted. "
+                    "Fix the cause and run apply again." % (ex, orig[:12], branch))
+            else:
+                out("apply failed after the commit (%s): you are on %s; review `git log -1` and fix by hand, or `git checkout %s` and "
+                    "`git branch -D %s` to drop it." % (ex, branch, orig[:12], branch))
+            raise
     finally:
         up.close()
 
@@ -474,8 +524,11 @@ def finish_apply(ctx, up, rows, new, version, branch, prune, out):
     for r in rows:
         loc, a = r["path"], r["action"]
         dest = os.path.join(root, loc)
+        if a in ("update", "add", "conflict", "propose-delete") and (a != "propose-delete" or prune):
+            check_dest(root, dest)
         if a in ("update", "add"):
             os.makedirs(os.path.dirname(dest) or root, exist_ok=True)
+            check_dest(root, dest)
             with open(dest, "wb") as fh:
                 fh.write(up.blob(r["new_sha"]))
             if r["exe"]:
@@ -483,6 +536,9 @@ def finish_apply(ctx, up, rows, new, version, branch, prune, out):
             hashes[loc] = r["new_sha"]
         elif a == "current" and r.get("new_sha"):
             hashes[loc] = r["new_sha"]
+            if r.get("exe") and os.path.isfile(dest) and not os.access(dest, os.X_OK):
+                check_dest(root, dest)
+                os.chmod(dest, 0o755)
         elif a == "conflict":
             if r["n"] >= 0:
                 with open(dest, "wb") as fh:
@@ -512,9 +568,10 @@ def finish_apply(ctx, up, rows, new, version, branch, prune, out):
             ran.append(v)
             done.append(v)
     t = f.setdefault("template", {})
-    t["ref"] = new
-    if version:
-        t["version"] = version
+    if not failed:  # a failed migration keeps the old version and ref, so a later apply selects it again
+        t["ref"] = new
+        if version:
+            t["version"] = version
     if done:
         t["migrated"] = done
     write_factory(root, f)
@@ -547,9 +604,13 @@ def finish_apply(ctx, up, rows, new, version, branch, prune, out):
     ident = ["-c", "user.name=" + (txt(git(["config", "user.name"], root)) or "template-update"),
              "-c", "user.email=" + (txt(git(["config", "user.email"], root)) or "template-update@localhost.invalid")]
     c = git(ident + ["commit", "-q", "-m", msg], root)
-    if c.returncode:  # a project hook (lint, tests) objected, e.g. to merge markers: the update is on its own branch, keep it
-        c = git(ident + ["commit", "-q", "--no-verify", "-m", msg], root)
-    out("committed on %s%s (never pushed)" % (branch, "" if c.returncode == 0 else ": COMMIT FAILED " + c.stderr.decode()[-200:]))
+    if c.returncode:  # a project hook (lint, tests) objected, e.g. to merge markers: never bypass it; the changes stay staged
+        out("commit failed: a git hook or git itself refused it:\n" + (c.stderr.decode("utf-8", "replace") + c.stdout.decode("utf-8", "replace")).strip()[-800:])
+        out("commit failed: fix and commit yourself (the update is staged on %s; never pushed)" % branch)
+        for loc in conflicts:
+            out("CONFLICT %s" % loc)
+        return 1
+    out("committed on %s (never pushed)" % branch)
     for loc in conflicts:
         out("CONFLICT %s (markers <<<<<<< local / ======= / >>>>>>> upstream)" % loc)
     for loc in merged_clean:
@@ -564,44 +625,12 @@ def finish_apply(ctx, up, rows, new, version, branch, prune, out):
 
 # ---------------------------------------------------------------- session hint
 
-def session_hint(root, now=None, timeout=6):
-    """One line when a newer template version exists; at most one network try and one hint per day; "" when offline,
-    in the template repo, or nothing is new. Cache: metrics/template-update.json (git-ignored). Never raises."""
+def session_hint(root, now=None, timeout=3):
+    """The SessionStart hint line (scripts/update_hint.py), "" when there is nothing to say. Never raises."""
     try:
-        if template_mode(root=root):
-            return ""
-        ctx = Ctx(root, {})
-        today = time.strftime("%Y-%m-%d", time.localtime(now))
-        path = os.path.join(root, CACHE)
-        c = read_json(path, {}) or {}
-        if c.get("shown") == today:
-            return ""
-        if c.get("checked") != today:
-            c = dict(c, checked=today)
-            p = git(["ls-remote", ctx.url, "HEAD"], root, timeout=timeout)
-            head = txt(p).split()[0] if p.returncode == 0 and txt(p) else ""
-            if SHA_RE.match(head):
-                if head != c.get("head"):
-                    c.update(head=head, latest="")
-                    up = None
-                    try:
-                        up = Upstream(ctx.url, head, timeout=12)
-                        c["latest"] = up.version()
-                    except UpdateError:
-                        pass
-                    finally:
-                        if up:
-                            up.close()
-        latest = c.get("latest") or ""
-        line = ""
-        if latest and (vkey(latest) > vkey(ctx.version)):
-            line = "template update available: v%s -> v%s, run the update skill" % (ctx.version or "?", latest)
-            c["shown"] = today
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as fh:
-            json.dump(c, fh)
-        return line
-    except Exception:  # noqa: BLE001 - a hint must never break a session
+        import update_hint
+        return update_hint.session_hint(root, now, timeout)
+    except Exception:  # noqa: BLE001
         return ""
 
 
