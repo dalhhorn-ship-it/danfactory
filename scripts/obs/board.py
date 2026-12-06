@@ -14,7 +14,8 @@ sys.path.insert(0, os.path.join(ROOT, "scripts", "obs"))
 import tplfiles  # noqa: E402
 
 PHASES = ["brainstorm", "operating-model", "build"]
-STATES = {" ": "todo", "~": "doing", "x": "done", "X": "done", "!": "blocked", "-": "dropped"}
+STATES = {" ": "todo", "~": "doing", "x": "done", "X": "done", "!": "blocked", "-": "dropped",
+          "?": "proposed"}  # `[?]` = choice point: proposed by the PM, not agreed (ROAD-1)
 ITEM_RE = re.compile(r"^\s*[-*]\s+\[(.)\]\s+(.*)$")
 MILESTONE_RE = re.compile(r"^##\s+(?:Milestone:\s*)?(.+?)\s*(?:\(target:\s*([0-9-]*)\s*\))?\s*$")
 DEBT_RE = re.compile(r"^\s*[-*]\s+\[(.)\]\s+(TD-\d+)\s+(.*?)(?:\s+[—-]\s+(.*))?$")
@@ -95,7 +96,7 @@ def parse_backlog(text):
                 "release": rel.group(1) if rel else "", "after": aft.group(1) if aft else "",
             })
     for ms in milestones:
-        live = [i for i in ms["items"] if i["state"] != "dropped"]
+        live = [i for i in ms["items"] if i["state"] not in ("dropped", "proposed")]  # choice points are not scope until agreed
         done = sum(i["state"] == "done" for i in live)
         ms["total"], ms["done"] = len(live), done
         ms["pct"] = round(100.0 * done / len(live)) if live else 0
@@ -286,22 +287,24 @@ def roadmap(backlog, open_debt):
         groups.append(("Tech debt to schedule", "", "", debt_cards))
     for name, target, why, items in groups:
         cards = {"value": [], "foundation": []}
-        live = [it for it in items if it["state"] != "dropped"]
-        for it in live:
+        live = [it for it in items if it["state"] not in ("dropped", "proposed")]
+        proposed = [it for it in items if it["state"] == "proposed"]
+        for it in live + proposed:
             lane = it.get("lane") or lane_of(it.get("tags", []))
             card = {"title": it["title"], "state": it["state"], "size": it.get("size", ""),
                     "impact": it.get("impact", ""), "debt": it.get("debt", False), "seq": None,
                     "prd": spec_status(it.get("spec", ""))}
-            if it["state"] != "done":
+            if it["state"] not in ("done", "proposed"):
                 seq += 1
                 card["seq"] = seq
                 upcoming.append(dict(card, lane=lane, short=re.split(r"\s+AC:", it["title"])[0].strip().rstrip(".;:, ")))
             cards[lane].append(card)
         for k in cards:  # open cards first, done ones trail; sort is stable so file order is kept in each group
-            cards[k].sort(key=lambda c: c["seq"] is None)
-        if live and all(it["state"] == "done" for it in live):
+            cards[k].sort(key=lambda c: 1 if c["state"] == "proposed" else 2 if c["seq"] is None else 0)
+        if live and not proposed and all(it["state"] == "done" for it in live):
             done_ms.append({"name": name, "done": len(live), "total": len(live)})
-        elif live:
+        elif live or proposed:
             columns.append({"name": name, "target": target, "sequence": why, "lanes": cards})
     opened = {k: sum(1 for c in columns for x in c["lanes"][k] if x["seq"]) for k in ("value", "foundation")}
-    return {"columns": columns, "done": done_ms, "next": upcoming[:NEXT_UP], "open": opened}
+    return {"columns": columns, "done": done_ms, "next": upcoming[:NEXT_UP], "open": opened,
+            "proposed": sum(1 for it in (x for _n, _t, _w, its in groups for x in its) if it["state"] == "proposed")}

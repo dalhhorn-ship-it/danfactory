@@ -99,11 +99,11 @@
 | docs/specs/prd-write-guard.md | 39 | PRD: PRD write guard (enforce "no approved… |
 | docs/specs/project-working-name.md | 53 | PRD: Working project name, never "Untitled" |
 | docs/specs/push-dashboard-and-debt-nudge.md | 67 | PRD: Push-time dashboard republish and… — sections: Scope:16, Acceptance criteria:30, Open questions:57, Decisions (user,…:63 |
-| docs/specs/roadmap-choicepoints.md | 55 | PRD: Proposed roadmap as choice points |
+| docs/specs/roadmap-choicepoints.md | 60 | PRD: Proposed roadmap as choice points |
 | docs/specs/roadmap-view-options.md | 90 | PRD: Roadmap view options (6-month timeline,… — sections: Scope:21, Acceptance criteria:39, Open questions:80, Decisions (user,…:89 |
 | docs/specs/security-hardening-audit-1.md | 82 | PRD: Security hardening after audit run-1 — sections: Scope:17, Acceptance criteria:37, Decisions at…:68, Open questions:76 |
 | docs/specs/size-monitoring.md | 49 | PRD: Size monitoring (is the template still… |
 | docs/specs/template-mode.md | 62 | PRD: Template mode (the template repo knows it… |
-| docs/specs/template-update.md | 61 | PRD: Template update and changelog — sections: Scope:17, Acceptance criteria:34, Open questions:58 |
+| docs/specs/template-update.md | 67 | PRD: Template update and changelog — sections: Scope:17, Acceptance criteria:34, Open questions:58, Decisions (user,…:63 |
 | docs/specs/upstream-from-lpdan-2026-11.md | 24 | PRD: Upstream from lpdan: two lost security… |
 | docs/specs/ux-design-step.md | 65 | PRD: UX design step and mock approval gate — sections: Scope:16, Acceptance criteria:31, Open questions:53, Decisions (user,…:59 |
