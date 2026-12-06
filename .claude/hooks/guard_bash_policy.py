@@ -358,10 +358,12 @@ def is_cfg_hookspath(v):
 
 
 def git(args, envs):
-    i, hookspath, sub, rest = 0, False, None, []
+    i, hookspath, sub, rest, cdir = 0, False, None, [], CWD[0] or ROOT
     while i < len(args):
         a = args[i]
         if a in GIT_VALUE_GLOBALS:
+            if a == "-C" and i + 1 < len(args):  # `git -C dir push`: the push runs in dir (relative to the previous dir)
+                cdir = os.path.join(cdir, args[i + 1])
             if a in ("-c", "--config-env") and i + 1 < len(args) and is_cfg_hookspath(args[i + 1]):
                 hookspath = True
             i += 2
@@ -379,7 +381,7 @@ def git(args, envs):
     if hookspath:
         hooks_block("`-c core.hooksPath=` replaces the hooks directory")
     if sub == "push":
-        why = _stewardguard.check_push(rest, CWD[0], ROOT)
+        why = _stewardguard.check_push(rest, cdir, ROOT)
         if why:
             block(why)
         if envs & {"CI", "GITHUB_ACTIONS"}:

@@ -4,8 +4,9 @@
   python3 scripts/pr.py open [--base B] [--reviewer-summary TEXT]   open the PR for this branch (idempotent), print the URL
   python3 scripts/pr.py review [--number N]                         independent reviewer pass (diff + PRD only), posts ONE comment
   python3 scripts/pr.py check                                       one-shot status + recommended steward action [--number N] [--comment T]
-  python3 scripts/pr.py steward-state N [--record REASON] [--stop] [--cap C]   fix-attempt count for the steward loop (local file)
-  python3 scripts/pr.py park N --reason TEXT                        ONE "Parked: ...; needs you" comment per head sha
+  python3 scripts/pr.py steward-state N [--record REASON] [--stop] [--reset]   fix-attempt count for the steward loop (local file)
+  python3 scripts/pr.py park N --reason TEXT                        ONE "Parked at <sha7>: ...; needs you" comment per head sha
+  python3 scripts/pr.py comment N --body TEXT                       the steward's one reply (footer added; never a review marker)
   python3 scripts/pr.py protect [--apply]                           print the branch-protection payload; --apply sends it
 
 Every GitHub call goes through pr_gh.gh_api (REST via `gh api`); tests inject a fake. Without gh or a login, `open` prints the manual
@@ -29,6 +30,8 @@ import pr_steward as S  # noqa: E402
 
 TEMPLATES = (".github/pull_request_template.md", ".github/PULL_REQUEST_TEMPLATE.md", "pull_request_template.md",
              "PULL_REQUEST_TEMPLATE.md", "docs/pull_request_template.md", "docs/PULL_REQUEST_TEMPLATE.md")
+DEFAULT_FOOTER = "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+MAX_SUMMARY = 15
 CHECK_CMD = "python3 scripts/pr.py check"
 KEYS = (("prd", ("prd", "spec")), ("backlog", ("backlog", "item", "ticket", "issue")), ("gate", ("gate", "test", "check", "verification")),
         ("review", ("review",)), ("summary", ("summary", "description", "what", "change", "overview")))
@@ -45,6 +48,12 @@ def read_json(path):
             return json.load(fh)
     except (OSError, ValueError):
         return None
+
+
+def footer_of(root):
+    """PR body/comment footer: factory.json `pr.body_footer` (add a session link there), else the default line."""
+    v = ((read_json(os.path.join(root, "factory.json")) or {}).get("pr") or {}).get("body_footer")
+    return v.strip() if isinstance(v, str) and v.strip() else DEFAULT_FOOTER
 
 
 def default_branch(root):
@@ -141,19 +150,41 @@ def fill_template(tpl, facts):
 
 def build_body(root, slug, branch, base, subjects, refs, sha, reviewer=None):
     prd = find_prd(root, refs)
-    facts = {"summary": "\n".join("- " + s for s in subjects) or "- (no commits ahead of %s)" % base,
+    shown = ["- " + s for s in subjects[:MAX_SUMMARY]] + (["- and %d more" % (len(subjects) - MAX_SUMMARY)] if len(subjects) > MAX_SUMMARY else [])
+    facts = {"summary": "\n".join(shown) or "- (no commits ahead of %s)" % base,
              "prd": ("PRD: [%s](https://github.com/%s/blob/%s/%s)" % (prd, slug, branch, prd)) if prd else "PRD: none found for this branch",
              "backlog": "Backlog: " + (", ".join(refs) if refs else "none (no `Refs:` trailer on the branch commits)"),
              "gate": gate_line(root, sha), "review": reviewer_line(root, sha, reviewer)}
     tpl = template_text(root)
+    foot = "\n\n" + footer_of(root) + "\n"
     if tpl:
-        return fill_template(tpl, facts)
-    return "## Summary\n%s\n\n## Traceability\n%s\n%s\n\n## Verification\n%s\n%s\n\n%s\n" % (
-        facts["summary"], facts["prd"], facts["backlog"], facts["gate"], facts["review"], R.pr_gh.FOOTER)
+        return fill_template(tpl, facts).rstrip("\n") + foot
+    return "## Summary\n%s\n\n## Traceability\n%s\n%s\n\n## Verification\n%s\n%s" % (
+        facts["summary"], facts["prd"], facts["backlog"], facts["gate"], facts["review"]) + foot
 
 
-def title_for(branch, subjects):
-    return subjects[0] if len(subjects) == 1 else re.sub(r"[-_/]+", " ", branch).strip().capitalize()
+def prd_title(root, refs):
+    """Title from the first line of the linked PRD (`# PRD: Title` or `# Title`), else ''."""
+    prd = find_prd(root, refs)
+    if not prd:
+        return ""
+    with open(os.path.join(root, prd), encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            m = re.match(r"#\s+(?:PRD\s*[:\-]\s*)?(.+?)\s*$", line)
+            if m:
+                return m.group(1)
+    return ""
+
+
+def title_for(root, branch, subjects, refs):
+    """PR title: the PRD title (prefixed with the backlog ID), else the newest commit subject; the branch name only as a last resort."""
+    t = prd_title(root, refs)
+    if t:
+        return ("%s: %s" % (refs[0], t)) if refs and refs[0].lower() not in t.lower() else t
+    if subjects:
+        t = subjects[-1]
+        return t if not refs or refs[0].lower() in t.lower() else "%s: %s" % (refs[0], t)
+    return re.sub(r"[-_/]+", " ", branch).strip().capitalize()
 
 
 def context(a, root):
@@ -191,7 +222,7 @@ def cmd_open(a, root, api):
         else:
             subjects, refs = branch_facts(root, base)
             sha = git(root, "rev-parse", "HEAD")
-            pr = api("POST", "repos/%s/pulls" % slug, {"title": title_for(branch, subjects), "head": branch, "base": base,
+            pr = api("POST", "repos/%s/pulls" % slug, {"title": title_for(root, branch, subjects, refs), "head": branch, "base": base,
                      "body": build_body(root, slug, branch, base, subjects, refs, sha, a.reviewer_summary), "draft": False}) or {}
             print("PR opened: %s" % pr.get("html_url"))
     except (pr_gh.GhUnavailable, pr_gh.GhError) as ex:
@@ -234,11 +265,13 @@ def cmd_check(a, root, api):
             print("pr: no open PR for %s; run `python3 scripts/pr.py open`" % (branch or "this branch"))
             return 0
         pr, head, comments, login, gate, mark = pr_facts(slug, pr, api)
+        if pr.get("state") == "closed" or pr.get("merged") or pr.get("merged_at"):
+            S.stop(root, pr["number"])  # a finished PR no longer arms the push guard
         rev = "none yet" if not mark else "%s%s" % (mark[0], "" if pr_gh.same_sha(mark[1], head) else " (stale: pushed since)")
         gate_s = (gate or {}).get("conclusion") or (gate or {}).get("status") or "not reported"
         cap, n = S.cap_of(root), S.attempts(root, pr["number"])
         action, why = S.decide(pr, (gate or {}).get("conclusion") or "", pr.get("mergeable_state") or "", review_body_at(comments, login, head),
-                               a.comment, n, cap)
+                               a.comment, n, cap, S.gate_codes_from(gate))
         print("PR #%s %s: %s\n  gate: %s\n  review: %s\n  steward: action=%s (%s); fix attempts %d/%d" % (
             pr["number"], pr.get("state"), pr.get("html_url"), gate_s, rev, action, why, n, cap))
     except (pr_gh.GhUnavailable, pr_gh.GhError) as ex:
@@ -254,20 +287,26 @@ def cmd_steward_state(a, root, api):
         S.record_attempt(root, n, a.record, sha, git(root, "rev-parse", "--abbrev-ref", "HEAD"))
     if a.stop:
         S.stop(root, n)
-    cap, c = S.cap_of(root, a.cap), S.attempts(root, n)
+    if a.reset:
+        S.reset(root, n)
+    cap, c = S.cap_of(root), S.attempts(root, n)
     print("PR #%s: fix attempts %d/%d; %s" % (n, c, cap, "next failure parks" if c >= cap else "fixing allowed"))
     return 0
 
 
 def cmd_park(a, root, api):
-    """ONE park note per PR head sha: 'Parked: <reason>; needs you' + footer. Never merges, approves or pushes."""
+    """ONE park note per PR head sha: 'Parked at <sha7>: <reason>; needs you' + footer. Never merges, approves or pushes."""
     slug, _, _ = context(a, root)
-    body = "Parked: %s; needs you\n\n%s\n" % (" ".join(a.reason.split()), pr_gh.FOOTER)
+    if not slug:
+        print("pr park: no GitHub origin remote. Tell the user: %s" % a.reason)
+        return 1
     try:
         pr = api("GET", "repos/%s/pulls/%s" % (slug, a.number)) or {}
         sha = (pr.get("head") or {}).get("sha") or "unknown"
-        if S.parked_for(root, a.number, sha) or any((c.get("body") or "") == body for c in pr_gh.list_comments(slug, a.number, api)):
-            print("PR #%s already parked at this head; nothing posted" % a.number)
+        lead = "Parked at %s:" % sha[:7]
+        body = "%s %s; needs you\n\n%s\n" % (lead, " ".join(a.reason.split()), pr_gh.FOOTER)
+        if S.parked_for(root, a.number, sha) or any((c.get("body") or "").startswith(lead) for c in pr_gh.list_comments(slug, a.number, api)):
+            print("PR #%s already parked at %s; nothing posted" % (a.number, sha[:7]))
             return 0
         api("POST", "repos/%s/issues/%s/comments" % (slug, a.number), {"body": body})
     except (pr_gh.GhUnavailable, pr_gh.GhError) as ex:
@@ -275,6 +314,24 @@ def cmd_park(a, root, api):
         return 1
     S.mark_parked(root, a.number, sha)
     print("parked PR #%s: %s" % (a.number, a.reason))
+    return 0
+
+
+def cmd_comment(a, root, api):
+    """The steward's one reply on the PR: the text plus the configured footer. Refuses review-marker text (separation of duties)."""
+    slug, _, _ = context(a, root)
+    if not slug:
+        print("pr comment: no GitHub origin remote")
+        return 1
+    if "factory-review:" in a.body.lower() or pr_gh.MARKER_RE.search(a.body):
+        print("pr comment: refused, the text holds a factory-review marker; only `pr.py review` posts verdicts")
+        return 1
+    try:
+        api("POST", "repos/%s/issues/%s/comments" % (slug, a.number), {"body": "%s\n\n%s\n" % (a.body.strip(), footer_of(root))})
+    except (pr_gh.GhUnavailable, pr_gh.GhError) as ex:
+        print("pr comment: could not post (%s)" % ex)
+        return 1
+    print("commented on PR #%s" % a.number)
     return 0
 
 
@@ -364,19 +421,21 @@ def cmd_protect(a, root, api):
 def main(argv=None, root=ROOT, api=None, runner=None):
     ap = argparse.ArgumentParser(prog="pr.py", description="PR steward: open, review, protect (docs/policies/pr-steward.md)")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("open", "review", "check", "protect", "steward-state", "park"):
+    for name in ("open", "review", "check", "protect", "steward-state", "park", "comment"):
         p = sub.add_parser(name)
         p.add_argument("--repo", help="owner/repo (default: from the origin remote)")
         p.add_argument("--base", help="base branch (default: origin's default branch)")
         if name == "check":
             p.add_argument("--number", type=int, help="PR number (default: the PR of this branch); needed to see a merged or closed PR")
             p.add_argument("--comment", help="text of the incoming comment, to classify (new scope -> reply-scope)")
-        if name in ("steward-state", "park"):
+        if name in ("steward-state", "park", "comment"):
             p.add_argument("number", type=int)
+        if name == "comment":
+            p.add_argument("--body", required=True, help="the reply text (footer is added)")
         if name == "steward-state":
             p.add_argument("--record", choices=S.REASONS, help="count one fix attempt for this reason")
             p.add_argument("--stop", action="store_true", help="mark the loop finished (merged/closed/parked)")
-            p.add_argument("--cap", type=int, help="override factory.json pr.steward_max_attempts (default 3)")
+            p.add_argument("--reset", action="store_true", help='zero the attempts after a park ("try again"); the cap is factory.json pr.steward_max_attempts (default 3)')
         if name == "park":
             p.add_argument("--reason", required=True, help="one line: what failed")
         if name == "open":
@@ -390,7 +449,7 @@ def main(argv=None, root=ROOT, api=None, runner=None):
     except SystemExit as ex:
         return 0 if ex.code in (0, None) else 2
     api = api or pr_gh.gh_api
-    fn = {"open": cmd_open, "check": cmd_check, "protect": cmd_protect, "steward-state": cmd_steward_state, "park": cmd_park}.get(a.cmd)
+    fn = {"open": cmd_open, "check": cmd_check, "protect": cmd_protect, "steward-state": cmd_steward_state, "park": cmd_park, "comment": cmd_comment}.get(a.cmd)
     if fn:
         return fn(a, root, api)
     return cmd_review(a, root, api, runner)

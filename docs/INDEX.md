@@ -71,7 +71,7 @@
 | docs/policies/merge-gate.md | 68 | One command, one verdict with reason codes,… — sections: Use:5, Checks, in order:11, Reading a verdict:30, Acceptance suite…:33, Trailers:42, Config (factory.json…:47, Security scan notes:56, Issue ledger:61, Honest limits:64 |
 | docs/policies/mission.md | 38 | One approved brief lets the agent build… |
 | docs/policies/mock-approval.md | 25 | For major UI work the user clicks through and… |
-| docs/policies/pr-steward.md | 30 | PRD: docs/specs/pr-steward.md. Limits and… |
+| docs/policies/pr-steward.md | 32 | PRD: docs/specs/pr-steward.md. Limits and… — sections: Commands (`python3…:5, Steward loop (slice…:13, Separation of duties:22, Honest limits:28, Never:31 |
 | docs/policies/prd-approval.md | 32 | No feature work starts until the… — sections: When it applies:5, Flow:14, Enforcement:23 |
 | docs/policies/runner-release.md | 20 | Part of the autonomy pack (ADR 0011). How you… |
 | docs/policies/runner-safety.md | 19 | Part of the autonomy pack (ADR 0011). The… |
@@ -99,11 +99,11 @@
 | docs/specs/prd-write-guard.md | 39 | PRD: PRD write guard (enforce "no approved… |
 | docs/specs/project-working-name.md | 53 | PRD: Working project name, never "Untitled" |
 | docs/specs/push-dashboard-and-debt-nudge.md | 67 | PRD: Push-time dashboard republish and… — sections: Scope:16, Acceptance criteria:30, Open questions:57, Decisions (user,…:63 |
-| docs/specs/roadmap-choicepoints.md | 55 | PRD: Proposed roadmap as choice points |
+| docs/specs/roadmap-choicepoints.md | 60 | PRD: Proposed roadmap as choice points |
 | docs/specs/roadmap-view-options.md | 90 | PRD: Roadmap view options (6-month timeline,… — sections: Scope:21, Acceptance criteria:39, Open questions:80, Decisions (user,…:89 |
 | docs/specs/security-hardening-audit-1.md | 82 | PRD: Security hardening after audit run-1 — sections: Scope:17, Acceptance criteria:37, Decisions at…:68, Open questions:76 |
 | docs/specs/size-monitoring.md | 49 | PRD: Size monitoring (is the template still… |
 | docs/specs/template-mode.md | 62 | PRD: Template mode (the template repo knows it… |
-| docs/specs/template-update.md | 61 | PRD: Template update and changelog — sections: Scope:17, Acceptance criteria:34, Open questions:58 |
+| docs/specs/template-update.md | 67 | PRD: Template update and changelog — sections: Scope:17, Acceptance criteria:34, Open questions:58, Decisions (user,…:63 |
 | docs/specs/upstream-from-lpdan-2026-11.md | 24 | PRD: Upstream from lpdan: two lost security… |
 | docs/specs/ux-design-step.md | 65 | PRD: UX design step and mock approval gate — sections: Scope:16, Acceptance criteria:31, Open questions:53, Decisions (user,…:59 |
