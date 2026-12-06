@@ -49,7 +49,7 @@ Roadmap tab: item order here is the proposed sequence (numbered 1..N across both
 ## Unplanned
 - [ ] UPD-1 Template changelog + version, and `scripts/update.py` (status/plan/apply on a branch) so downstream projects pull the latest capabilities (docs/specs/template-update.md) (L; slices S,M-L,S,S) #feature
 - [ ] ROAD-1 PM always proposes a sequenced list of next builds as `[?]` choice points; Roadmap colours them "needs your yes" (docs/specs/roadmap-choicepoints.md) (M; slices S,S,S) #process
-- [~] NAME-1 Working project name from the first answer or PRD, dashboard never says "Untitled" (docs/specs/project-working-name.md) (S) #process
+- [x] NAME-1 Working project name from the first answer or PRD, dashboard never says "Untitled" (docs/specs/project-working-name.md) (S) #process
 - [~] UX-1 UX/UI design step: `ux-ui-designer` agent, `UI impact` PRD field, clickable mock as private artifact, user mock-approval gate for major UI, tester checks against the mock (docs/specs/ux-design-step.md) (M-L; slices S,S,M,M,S-M,S) #process
 - [x] GATE-2 Gate warnings that mean something: Refs anywhere, auto-Refs hook, no review needed for docs/merges, advisory review is info (docs/specs/gate-warning-noise.md) (S) #quality
 - [x] NEW-1 Template ref recorded so the autonomy pack installs in new projects (TD-022) (docs/specs/new-project-readiness.md) (S) #quality

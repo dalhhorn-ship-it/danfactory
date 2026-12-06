@@ -654,6 +654,7 @@ class Bootstrap(unittest.TestCase):
         self.assertIn("stub-codegraph", r.stdout)
         f = json.load(open(os.path.join(d, "factory.json")))
         self.assertEqual((f["project"]["name"], f["project"]["one_liner"]), ("demo", "A demo app"))
+        self.assertEqual(f["project"]["name_status"], "confirmed")  # NAME-1: the user passed the name
         self.assertTrue(os.path.isfile(os.path.join(d, "docs", "TEMPLATE-GUIDE.md")))
         self.assertIn("# demo", open(os.path.join(d, "README.md")).read())
 
