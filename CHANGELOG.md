@@ -13,7 +13,10 @@ Each entry is one capability in plain words, with its backlog ID and links. "Upg
 - **Working project name (NAME-1).** The dashboard and agents use a working name taken from your first answer or the PRD; the dashboard never says "Untitled". [PRD](docs/specs/project-working-name.md).
 - **UX/UI design step (UX-1).** A `ux-ui-designer` agent, a `UI impact` field in every PRD, a clickable mock kept as a private artifact, and a mock approval gate for major UI changes. [PRD](docs/specs/ux-design-step.md), [policy](docs/policies/mock-approval.md).
 - **PR steward (PR-1, slices 1 to 4).** `python3 scripts/pr.py` opens the pull request after a push, posts a severity-tagged independent review, and a steward loop fixes failing gates, comments and conflicts on the branch. It never merges or approves. [PRD](docs/specs/pr-steward.md), [ADR 0013](docs/decisions/0013-pr-steward-limits.md), [policy](docs/policies/pr-steward.md). The approval hint and metrics (slices 5 and 6) are not built yet.
-- **Roadmap choice points (ROAD-1, in progress).** The product manager always proposes a sequenced list of next builds as `[?]` items that the roadmap marks "needs your yes". [PRD](docs/specs/roadmap-choicepoints.md).
+- **Roadmap choice points (ROAD-1).** The product manager always proposes a sequenced list of next builds as `[?]` items that the roadmap marks "needs your yes". [PRD](docs/specs/roadmap-choicepoints.md).
+
+### Fixed
+- **CI runs again.** A step name in `.github/workflows/ci.yml` made the file invalid YAML, so every CI run since NEW-3 failed before any job started. Upgrade notes: projects made since NEW-3 should take this fix (the `update` command brings it). A test now guards workflow YAML.
 
 ## [1.0.0] - 2026-11-30
 
