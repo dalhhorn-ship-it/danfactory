@@ -35,3 +35,4 @@ metrics/eval-transcripts/
 metrics/gate.local.jsonl
 metrics/guard.local.jsonl
 metrics/LEARN.md
+metrics/template-update.json
