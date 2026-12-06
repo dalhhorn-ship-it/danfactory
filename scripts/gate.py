@@ -417,11 +417,12 @@ def c_review(ctx):
     return "pass", [], "advisory: no review on %d product commit(s)" % n
 
 
-from gate_checks import added_lines, c_prd, c_security, c_size, scan  # noqa: E402,F401  (after the helpers: gate_checks reads them lazily)
+from gate_checks import added_lines, c_changelog, c_prd, c_security, c_size, scan  # noqa: E402,F401  (after the helpers: gate_checks reads them lazily)
 
 CHECKS = (("structure", c_structure), ("build", c_build), ("lint", c_lint), ("tests", c_tests),
           ("coverage", c_coverage), ("acceptance", c_acceptance), ("protected", c_protected),
-          ("prd", c_prd), ("review", c_review), ("security", c_security), ("size", c_size))
+          ("prd", c_prd), ("review", c_review), ("security", c_security), ("size", c_size),
+          ("changelog", c_changelog))
 
 
 # ---------------------------------------------------------------- run

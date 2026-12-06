@@ -39,6 +39,16 @@ def handoff_note(source):
             "verify facts against the repo before relying on them:" % source] + lines
 
 
+def template_update_hint():
+    """UPD-1: "template update available: vX -> vY, run the update skill", at most once a day, silent offline (scripts/update.py)."""
+    try:
+        sys.path.insert(0, os.path.join(ROOT, "scripts"))
+        import update
+        return update.session_hint(ROOT)
+    except Exception:  # noqa: BLE001 - a hint must never break a session
+        return ""
+
+
 def main():
     ev = read_event()
     f = load_factory()
@@ -74,6 +84,9 @@ def main():
             alerts = [l.strip() for l in fh if l.startswith("- ALERT")]
         if alerts:
             out.append("[danfactory] metric alerts (%d): %s" % (len(alerts), " | ".join(a[8:] for a in alerts[:3])))
+    hint = template_update_hint()
+    if hint:
+        out.append("[danfactory] " + hint)
     out += handoff_note(ev.get("source", "startup"))
     print("\n".join(out))
 

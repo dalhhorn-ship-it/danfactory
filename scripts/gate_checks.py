@@ -240,6 +240,24 @@ def _c_prd(ctx):
     return "warn", ["no-approved-prd"], msg + " (advisory)"
 
 
+def c_changelog(ctx):
+    """Template repo only (UPD-1): a range that changes product paths must also change CHANGELOG.md. Docs-only and test-only
+    ranges are exempt (`is_product_path` is false for docs/, .factory/ tests, root markdown). gate.changelog: advisory (default), required, off."""
+    mode = ctx["gate"].get("changelog", "advisory")
+    if mode == "off" or not ctx.get("template"):
+        return "skip", [], "changelog is checked in the template repo only" if mode != "off" else "gate.changelog is off"
+    rules = _prd_rules(ctx["root"])
+    if rules is None or not ctx["base"]:
+        return "skip", [], "no base to diff against" if rules else ".claude/hooks/_prd.py is missing"
+    files = [f for f in (git(ctx["root"], "diff", "--name-only", "-z", "--no-renames", ctx["base"] + "..HEAD") or "").split("\0") if f]
+    product = [f for f in files if rules.is_product_path(f) and not f.startswith("evals/")]
+    if not product or "CHANGELOG.md" in files:
+        return "pass", [], "no product change without a CHANGELOG.md entry" if not product else "CHANGELOG.md changed with %d product file(s)" % len(product)
+    msg = "%d product file(s) changed (%s) but CHANGELOG.md has no entry: add one under [Unreleased] (docs/policies/template-maintenance.md)" % (
+        len(product), ", ".join(product[:3]) + (" ..." if len(product) > 3 else ""))
+    return ("fail", ["changelog-missing"], msg) if mode == "required" else ("warn", ["changelog-missing"], msg + " (advisory)")
+
+
 def c_size(ctx):
     """Warn (never fail): a product file over file_lines_max that the change range grew, or 30-day code growth over budget."""
     try:
