@@ -1,19 +1,23 @@
-# Handoff — 2026-12-06 — five template features (NAME-1 merged) (branch claude/sleepy-bardeen-3khrl7)
+# Handoff — 2026-12-06 — live PR #3 open; ROAD-1, UPD-1, PR-1 fixes in flight (branch claude/sleepy-bardeen-3khrl7)
 
 ## Task
-User (PM, Max personal plan; plain language, one recommendation) compared danfactory with Anthropic's Claude Ship (not available on Max) and asked for four template features. All go through the PRD gate.
+User (PM, Max personal plan; plain language, one recommendation) asked for template features after comparing danfactory with Anthropic's Claude Ship. All five PRDs are approved: PR-1 PR steward, UX-1 design step, NAME-1 working name, ROAD-1 roadmap choice points, UPD-1 template update + changelog.
 
 ## State
-- PR-1 PR steward: slices 1-3 committed (0c48771, e6cef0e). Review was fix-first (test_gate env leak blocker, hook gaps --trailer/--input=, FACTORY_REVIEWER bypass via pr.py review-post, marker accepted from any commenter); the developer is fixing in the main checkout; its TDs renumber to TD-030+. Slice 4 next; 5-6 deferred.
-- UX-1 UX design step: built (b2fd803, branch ux-1-design-step, worktree .claude/worktrees/agent-a35ce6cad0c85c21c), review ship; developer is fixing 4 should-fix items + making test_size deterministic. Then merge (regenerate INDEX on conflict; keep its TD-027).
-- NAME-1 project working name: DONE, reviewed, merged (6ad8255), pushed; dashboard artifact retitled "danfactory (template) status".
-- ROAD-1 roadmap choice points and UPD-1 template update/changelog: PRD drafts presented, WAITING for approval.
+- Merged on the branch: NAME-1 (done), UX-1 (slices 1-4,6; slice 5 deferred TD-027), PR-1 slices 1-4 (79a27f9). Suite green at 9af0e7b.
+- LIVE TEST: real PR https://github.com/dalhhorn-ship-it/danfactory/pull/3 (branch → main), approved by the user as a test, NOT to be merged by us. This session subscribed to its activity. Title/body fixed by hand (pr.py open used the branch slug and no attribution footer).
+- In flight:
+  - developer (main checkout): PR-1 slice 4 review fixes + live findings (title, footer, attempts reset, park per sha, review-stale not counted as gate failure, force-push guard targets/abbrevs, SCOPE_RE, `pr.py comment`).
+  - developer (worktree, branch road-1-choicepoints from 9af0e7b): ROAD-1.
+  - developer (worktree, branch upd-1-template-update from 9af0e7b): UPD-1 slices 1-3 (apply stays unproven until a dry-run `plan` against real downstream repos).
+- User did NOT approve branch protection on main (ask again later, after the steward is proven).
 
 ## Next steps
-1. When each developer reports: `reviewer` on its diff, metrics test + check.sh, merge the worktree branches into the integration branch (expect conflicts in docs/INDEX.md, knowledge-graph.json, AGENT-ROUTING.md, product-manager.md: regenerate the index, merge the text by hand), push, republish the dashboard.
-2. PR-1 slice 4, then the live spike: subscribe_pr_activity on a real PR. Branch protection `pr.py protect --apply` only after the user says yes (the token has admin).
-3. Older branches (MISSION-1..5, PUSH-1) still wait for the user's go to promote to main.
+1. Each report → `reviewer` → fix → merge into the branch (regenerate docs/INDEX.md on conflict; TD ids: check for collisions) → tests + check.sh → push (PR #3 updates; follow the pr-steward skill on PR events: `pr.py check`, fix only gate failures/blockers, cap 3, never merge).
+2. After pushes: `python3 scripts/pr.py review` for the independent review on PR #3 (costs a little from the Max plan via claude -p).
+3. UPD-1: dry-run `update.py plan` against lpdan / productxmachina / minespel (add_repo read) before trusting apply.
+4. Older branches (MISSION-1..5, PUSH-1) still wait for the user's go.
 
 ## Watch out
-- Only `gh api` REST works in cloud. Never move main without a gate PASS and the user's go.
-- The new hook blocks `Review:` trailers in commit messages outside the reviewer process.
+- Only `gh api` REST works. Never merge PR #3 or push main.
+- Hooks block: `Review:` lines in commit messages; any Bash command mentioning the reviewer env variable (use Read/Grep tools); forced pushes while a steward loop is active.
