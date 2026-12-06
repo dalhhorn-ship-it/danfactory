@@ -1,13 +1,13 @@
-# Handoff — 2026-12-06 — four template features in flight (branch claude/sleepy-bardeen-3khrl7)
+# Handoff — 2026-12-06 — five template features (NAME-1 merged) (branch claude/sleepy-bardeen-3khrl7)
 
 ## Task
 User (PM, Max personal plan; plain language, one recommendation) compared danfactory with Anthropic's Claude Ship (not available on Max) and asked for four template features. All go through the PRD gate.
 
 ## State
-- PR-1 PR steward: PRD approved (docs/specs/pr-steward.md, ADR 0013). A `developer` builds slices 1-3 directly in the main checkout (uncommitted files: scripts/pr*.py, _reviewguard.py, gate.py, guard_bash_policy.py, ci.yml, ...). Do not commit its half-done files. Slice 4 (steward loop) next; slices 5-6 deferred.
-- UX-1 UX design step: PRD approved (docs/specs/ux-design-step.md). A `developer` builds it in a worktree (branch ux-1-design-step), from 384b31f.
-- NAME-1 project working name: PRD approved (docs/specs/project-working-name.md). A `developer` builds it in a worktree (branch name-1-working-name), from 755ae5d.
-- ROAD-1 roadmap choice points: PRD draft (docs/specs/roadmap-choicepoints.md), presented, WAITING for approval.
+- PR-1 PR steward: slices 1-3 committed (0c48771, e6cef0e). Review was fix-first (test_gate env leak blocker, hook gaps --trailer/--input=, FACTORY_REVIEWER bypass via pr.py review-post, marker accepted from any commenter); the developer is fixing in the main checkout; its TDs renumber to TD-030+. Slice 4 next; 5-6 deferred.
+- UX-1 UX design step: built (b2fd803, branch ux-1-design-step, worktree .claude/worktrees/agent-a35ce6cad0c85c21c), review ship; developer is fixing 4 should-fix items + making test_size deterministic. Then merge (regenerate INDEX on conflict; keep its TD-027).
+- NAME-1 project working name: DONE, reviewed, merged (6ad8255), pushed; dashboard artifact retitled "danfactory (template) status".
+- ROAD-1 roadmap choice points and UPD-1 template update/changelog: PRD drafts presented, WAITING for approval.
 
 ## Next steps
 1. When each developer reports: `reviewer` on its diff, metrics test + check.sh, merge the worktree branches into the integration branch (expect conflicts in docs/INDEX.md, knowledge-graph.json, AGENT-ROUTING.md, product-manager.md: regenerate the index, merge the text by hand), push, republish the dashboard.
