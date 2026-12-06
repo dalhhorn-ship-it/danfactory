@@ -1,6 +1,6 @@
 # PRD: PR steward (open the PR, review it, keep it green)
 
-> Status: draft · Owner: product-manager · Backlog: Unplanned / PR-1
+> Status: approved · 2026-12-06 · by user in chat · Owner: product-manager · Backlog: Unplanned / PR-1
 
 ## Problem
 danfactory work stops at "branch pushed". Nothing opens a PR, watches it, or reacts to failed CI or review comments, so the user (a PM, not an infra person) must do that by hand. The `ship` skill says "full tests run on the PR" and "make gate the required check", but nothing creates the PR. Mission mode forbids push/merge to main, so a PR is the natural finish line. Anthropic's "Claude Ship" would cover this but needs Team/Enterprise; the user is on Claude Max, so we borrow the ideas. Reviewer verdicts today live only in a self-asserted `Review:` commit trailer (TD-012) with no fixed severity scale.
@@ -82,3 +82,13 @@ Technical foundation plus value. 1: S, 2: S, 3: S-M, 4: M, 5: M, 6: S; total abo
 3. Should the steward also fix `should-fix` review items on its own, or only blockers and failed gate? Recommendation: blockers and gate only; should-fix and nit are listed for you.
 4. Draft PRs or ready-for-review PRs by default? Recommendation: ready, since the gate must pass before ship.
 5. Run the reviewer pass locally via `claude -p` (covered by Max) or in CI (needs a paid API key)? Recommendation: locally.
+
+## Decisions (user, 2026-12-06)
+Approved with "approve" in chat; the open questions were not answered separately, so the recommendations stand as defaults (changeable later):
+1. Fix-attempt cap: 3 (configurable).
+2. Slices 5-6 (approval hint, metrics) deferred until about 10 merged PRs; this build covers slices 1-4.
+3. The steward fixes blockers and a failed gate only; should-fix and nit are listed for the user.
+4. PRs open ready for review.
+5. The independent reviewer pass runs locally via `claude -p` (covered by Max), not in CI.
+Checked: the session's GitHub token has admin on the repo, so the setup step can apply branch protection once the user confirms (AC 5e).
+

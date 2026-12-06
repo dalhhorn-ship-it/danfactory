@@ -54,7 +54,7 @@ Roadmap tab: item order here is the proposed sequence (numbered 1..N across both
 - [x] FAST-2 Test reliability: flaky parallel tests, TD-021 git config wipe, check back under budget (docs/specs/fast-checks-and-guard-gaps.md) (M) #quality
 - [x] DOCS-1 Docs index-first for all agents, sections indexed for long docs, doc size budget, full docs sync (docs/specs/docs-index-first.md) (M) #process
 - [x] SIZE-2 Autonomy as an optional pack: bootstrap leaves it out, pack.py adds it from a pinned template commit (docs/specs/size-monitoring.md, ADR 0011) (M) (after: SIZE-1) #quality
-- [ ] PR-1 PR steward: open the PR after push, post a severity-tagged review, fix failing gate/comments/conflicts on the branch (never merge or approve), observe-only approval hint (docs/specs/pr-steward.md) (L; slices S,S,S-M separation of duties,M,M,S) #process
+- [~] PR-1 PR steward: open the PR after push, post a severity-tagged review, fix failing gate/comments/conflicts on the branch (never merge or approve), observe-only approval hint (docs/specs/pr-steward.md) (L; slices S,S,S-M separation of duties,M,M,S) #process
 - [x] SIZE-3 Split runner.py, acceptance.py, gate.py, dashboard.py, guard_bash_policy.py under the size budget, no behaviour change (docs/specs/size-monitoring.md, ADR 0011) (M) (after: SIZE-2) #quality
 - [x] SIZE-1 Size monitoring: budgets in factory.json, Size block + alerts on the dashboard, gate warns on oversize files and growth (docs/specs/size-monitoring.md) (M) #quality
 - [x] FAST-1 Template checks within the 120 s budget: parallel or split slow set, CI runs everything (docs/specs/fast-checks-and-guard-gaps.md) (M) #quality
