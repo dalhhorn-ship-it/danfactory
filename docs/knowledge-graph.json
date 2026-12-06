@@ -124,7 +124,6 @@
   {"from": "docs/BACKLOG.md", "to": "docs/specs/ux-design-step.md"},
   {"from": "docs/OPERATING-MODEL.md", "to": "docs/BACKLOG.md"},
   {"from": "docs/OPERATING-MODEL.md", "to": "docs/operating-model/AGENT-ROUTING.md"},
-  {"from": "docs/TECH-DEBT.md", "to": "CLAUDE.md"},
   {"from": "docs/TECH-DEBT.md", "to": "docs/BACKLOG.md"},
   {"from": "docs/TECH-DEBT.md", "to": "docs/INDEX.md"},
   {"from": "docs/TECH-DEBT.md", "to": "docs/decisions/0000-template.md"},
