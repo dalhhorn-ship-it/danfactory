@@ -206,7 +206,8 @@ class TestOnThisRepo(unittest.TestCase):
         over = [f["subject"] for f in d["flags"] if f["kind"] == "file-over-size"]
         self.assertEqual(over, [])
         self.assertIn("Size", tab_hotspots.render_size(d))
-        if d["growth"]["30"]:
+        g = ((d["growth"].get("30") or {}).get("areas") or {}).get("code")
+        if g and g["pct"] is not None and g["pct"] > size.budgets(json.load(open(os.path.join(ROOT, "factory.json"), encoding="utf-8")))["code_growth_30d_pct_warn"]:  # flag only past the threshold
             self.assertTrue(any(f["kind"] == "size-growth" for f in d["flags"]))
 
     def test_criterion_5_print_has_a_size_row_and_alerts(self):

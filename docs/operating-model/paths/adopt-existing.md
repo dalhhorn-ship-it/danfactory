@@ -19,6 +19,7 @@ Default roster and verification ladder: docs/operating-model/AGENT-ROUTING.md. S
 | Does the app actually work as-is? | karen (runs build and dev, clicks through critical flows) |
 | Backlog from the as-built state | product-manager |
 | As-built architecture and ADRs (L2+) | software-architect |
+| New or redesigned UI (PRD `UI impact` minor or major) | ux-ui-designer; major needs an approved mock (docs/policies/mock-approval.md) |
 | Safety net before refactors | developer writes characterization tests; ui-comprehensive-tester for flows |
 | Security findings from the scan | `security-audit-run` (guidance mode) for anything high or critical |
 

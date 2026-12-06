@@ -19,6 +19,7 @@ Only a clear yes to the brief starts it ("go", "ok", "yes", "approve", "build it
 ## Rules
 - The mission file `docs/missions/<slug>.md` records the go, date, scope, caps and milestone. Its header is frozen from the first commit, except `status`. To change scope or caps, start a new mission with a new go.
 - The work list is the backlog milestone named in the header. PRDs are named `<slug>-<feature>`, linked from an item in that milestone, and marked `Status: approved · <date> · by mission <slug>`. Only the first N (feature cap) count.
+- A PRD with `UI impact: major` needs an approved mock (docs/policies/mock-approval.md) that a mission cannot get: park its item `[!] parked: mock approval needed`, list it in the morning report, and carry on with the others, unless the user attached pre-approved mocks to the brief.
 - A PRD outside scope is not approved. Mark its item `[!] ... parked: out of scope` and carry on.
 - Never stop to ask. Write each assumption in the PRD and in the mission's Decision log. Park blocked items `[!]` with a note.
 - The user ends a mission any time by setting `status: stopped`.

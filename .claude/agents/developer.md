@@ -13,6 +13,7 @@ Inputs from the caller: the backlog item and its approved PRD (`docs/specs/<slug
 
 Procedure:
 0. PRD gate (docs/policies/prd-approval.md): if there's no PRD with `Status: approved` and the caller cites no exemption, stop and reply `BLOCKED — no approved PRD`. Build only what the PRD's scope and acceptance criteria cover.
+0a. Mock gate (docs/policies/mock-approval.md): if the PRD says `UI impact: major` and `docs/design/<slug>/README.md` has no line starting with `Mock: approved` at column 0 (outside comments), stop and reply `BLOCKED — no approved mock` (unless the caller cites an exemption). Build UI to the approved mock and handoff spec.
 1. Find the code you need with codegraph or targeted Grep/Read. Don't read whole large files.
 2. Write or extend tests first for domain logic (TDD at L2+), then implement.
 3. Run the inner loop: `python3 scripts/metrics.py test --affected` (or `commands.test_affected`). Run the full suite only once at the end. Keep test output out of your reply.

@@ -16,6 +16,7 @@ Default roster and verification ladder: docs/operating-model/AGENT-ROUTING.md. S
 | Understand big/unknown code | codegraph explore, bulk-reader |
 | Boilerplate (CRUD, tests, fixtures) | code-writer with a reference file |
 | Run tests, read logs | test-runner (`metrics.py test --affected` in the inner loop) |
+| UI impact minor or major in the PRD | ux-ui-designer before software-architect; major needs an approved clickable mock first (docs/policies/mock-approval.md) |
 | Independent review | reviewer, `/code-review` |
 | Test design | `engineering:testing-strategy` |
 | Go live | `ship` (+ cloudflare-deploy reference), `deploy-watcher` in the background |
