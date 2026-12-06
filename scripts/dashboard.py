@@ -52,8 +52,9 @@ TABS = (("overview", "Overview", None), ("roadmap", "Roadmap", None),
 
 
 def resolve_name(project, tmpl, template_name="danfactory", root=ROOT):
-    """Display name, first hit wins: project.name, GOAL.md H1 (not the template placeholder "Goal"), first approved PRD
-    title, template mode ("<template> (template)"), prettified repo folder name. Never empty, never "Untitled"."""
+    """Display name, first hit wins: project.name, template mode ("<template> (template)"), GOAL.md H1 (not the
+    placeholder "Goal"), first approved PRD title, prettified repo folder name. Never empty, never "Untitled".
+    Template mode deliberately precedes the GOAL/PRD fallbacks (PRD AC4: the template repo has its own PRDs)."""
     def rd(rel):
         try:
             with open(os.path.join(root, rel), encoding="utf-8") as fh:
@@ -73,7 +74,7 @@ def resolve_name(project, tmpl, template_name="danfactory", root=ROOT):
             continue
         txt = rd("docs/specs/" + fn)
         t = re.search(r"^#\s+(?:PRD:\s*)?(.+?)\s*$", txt, re.M)
-        if t and re.search(r"Status:\s*approved", txt):
+        if t and re.search(r"^>\s*Status:\s*approved", txt, re.M):
             return t.group(1).strip()
     return re.sub(r"[-_.\s]+", " ", os.path.basename(os.path.abspath(root))).strip().title() or "Project"
 
