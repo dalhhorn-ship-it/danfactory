@@ -33,7 +33,7 @@
 | docs/BACKLOG.md | 83 | Milestones and work items; the dashboard reads… — sections: Milestone: M0 —…:10, Milestone: M1 —…:15, Milestone: M2 —…:22, Milestone: M3 —…:30, Milestone: M4 —…:40, Unplanned:49 |
 | docs/GOAL.md | 30 | The agreed goal for this project. Written by… |
 | docs/OPERATING-MODEL.md | 35 | How this project is built: chosen path(s),… |
-| docs/TECH-DEBT.md | 39 | Known shortcuts and their cost; the dashboard… — sections: Open:7, Resolved:17 |
+| docs/TECH-DEBT.md | 38 | Known shortcuts and their cost; the dashboard… — sections: Open:7, Resolved:16 |
 | docs/decisions/0000-template.md | 15 | NNNN — Title |
 | docs/decisions/0001-use-danfactory-template.md | 12 | 0001 — Start from the danfactory template |
 | docs/decisions/0002-prd-approval-gate.md | 16 | 0002 — PRD approval gate before any build |
@@ -68,7 +68,7 @@
 | docs/policies/issue-ledger.md | 24 | Failing admitted acceptance tests become… |
 | docs/policies/merge-gate.md | 68 | One command, one verdict with reason codes,… — sections: Use:5, Checks, in order:11, Reading a verdict:30, Acceptance suite…:33, Trailers:42, Config (factory.json…:47, Security scan notes:56, Issue ledger:61, Honest limits:64 |
 | docs/policies/mission.md | 37 | One approved brief lets the agent build… |
-| docs/policies/pr-steward.md | 20 | PRD: docs/specs/pr-steward.md. Limits and… |
+| docs/policies/pr-steward.md | 19 | PRD: docs/specs/pr-steward.md. Limits and… |
 | docs/policies/prd-approval.md | 31 | No feature work starts until the… — sections: When it applies:5, Flow:14, Enforcement:22 |
 | docs/policies/runner-release.md | 20 | Part of the autonomy pack (ADR 0011). How you… |
 | docs/policies/runner-safety.md | 19 | Part of the autonomy pack (ADR 0011). The… |

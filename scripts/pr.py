@@ -3,7 +3,6 @@
 
   python3 scripts/pr.py open [--base B] [--reviewer-summary TEXT]   open the PR for this branch (idempotent), print the URL
   python3 scripts/pr.py review [--number N]                         independent reviewer pass (diff + PRD only), posts ONE comment
-  python3 scripts/pr.py review-post --number N --sha S --findings-file F   post a prepared review (reviewer process only)
   python3 scripts/pr.py check                                       one-shot status of this branch's PR (report only)
   python3 scripts/pr.py protect [--apply]                           print the branch-protection payload; --apply sends it
 
@@ -160,8 +159,15 @@ def context(a, root):
     return slug, branch, getattr(a, "base", None) or default_branch(root)
 
 
-def existing_pr(api, slug, branch):
-    found = api("GET", "repos/%s/pulls?head=%s:%s&state=open" % (slug, slug.split("/")[0], urllib.parse.quote(branch, safe="/"))) or []
+def head_owner(root, branch, slug):
+    """Owner of the repo the branch is pushed to (a fork's owner for fork PRs), else the base repo's owner."""
+    remote = git(root, "config", "--get", "branch.%s.pushRemote" % branch) or git(root, "config", "--get", "branch.%s.remote" % branch)
+    got = pr_gh.parse_slug(git(root, "remote", "get-url", remote)) if remote and remote != "." else ""
+    return (got or slug).split("/")[0]
+
+
+def existing_pr(api, slug, branch, owner=None):
+    found = api("GET", "repos/%s/pulls?head=%s:%s&state=open" % (slug, owner or slug.split("/")[0], urllib.parse.quote(branch, safe="/"))) or []
     return found[0] if found else None
 
 
@@ -176,7 +182,7 @@ def cmd_open(a, root, api):
         print("pr: nothing to open (%s)." % ("no GitHub origin remote" if not slug else "on %s; switch to a feature branch" % (branch or "no branch")))
         return 0
     try:
-        pr = existing_pr(api, slug, branch)
+        pr = existing_pr(api, slug, branch, head_owner(root, branch, slug))
         if pr:
             print("PR (already open, reused): %s" % pr.get("html_url"))
         else:
@@ -195,12 +201,12 @@ def cmd_open(a, root, api):
 def cmd_check(a, root, api):
     slug, branch, base = context(a, root)
     try:
-        pr = existing_pr(api, slug, branch) if slug else None
+        pr = existing_pr(api, slug, branch, head_owner(root, branch, slug)) if slug else None
         if not pr:
             print("pr: no open PR for %s; run `python3 scripts/pr.py open`" % (branch or "this branch"))
             return 0
         head = pr["head"]["sha"]
-        mark = pr_gh.latest_marker(pr_gh.list_comments(slug, pr["number"], api))
+        mark = pr_gh.latest_marker(pr_gh.list_comments(slug, pr["number"], api), pr_gh.whoami(api))
         rev = "none yet" if not mark else "%s%s" % (mark[0], "" if pr_gh.same_sha(mark[1], head) else " (stale: pushed since)")
         runs = (api("GET", "repos/%s/commits/%s/check-runs" % (slug, head)) or {}).get("check_runs", [])
         gate = next((r for r in runs if r.get("name") == "gate"), None)
@@ -214,7 +220,7 @@ def cmd_check(a, root, api):
 def cmd_review(a, root, api, runner=None):
     slug, branch, base = context(a, root)
     try:
-        pr = existing_pr(api, slug, branch) if slug else None
+        pr = existing_pr(api, slug, branch, head_owner(root, branch, slug)) if slug else None
     except (pr_gh.GhUnavailable, pr_gh.GhError) as ex:
         print("pr review: %s" % ex)
         return 1
@@ -259,22 +265,6 @@ def cmd_review(a, root, api, runner=None):
     return 0
 
 
-def cmd_review_post(a, root, api):
-    try:
-        with open(a.findings_file, encoding="utf-8") as fh:
-            findings = R.parse_findings(fh.read())
-        slug = a.repo or pr_gh.repo_slug(root)
-        R.post_review(api, slug, a.number, findings, R.verdict_of(findings), a.sha)
-    except R.Refuse as ex:
-        print("pr review-post: %s" % ex, file=sys.stderr)
-        return 1
-    except (OSError, pr_gh.GhUnavailable, pr_gh.GhError) as ex:
-        print("pr review-post: %s" % ex, file=sys.stderr)
-        return 1
-    print("review posted on PR #%s" % a.number)
-    return 0
-
-
 CHECKLIST = """Branch protection for {branch} (nothing is applied yet). In plain words:
   1. Changes to {branch} must come through a pull request (no direct pushes of unreviewed work).
   2. The CI check named `gate` must be green before the merge button works.
@@ -313,7 +303,7 @@ def cmd_protect(a, root, api):
 def main(argv=None, root=ROOT, api=None, runner=None):
     ap = argparse.ArgumentParser(prog="pr.py", description="PR steward: open, review, protect (docs/policies/pr-steward.md)")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("open", "review", "review-post", "check", "protect"):
+    for name in ("open", "review", "check", "protect"):
         p = sub.add_parser(name)
         p.add_argument("--repo", help="owner/repo (default: from the origin remote)")
         p.add_argument("--base", help="base branch (default: origin's default branch)")
@@ -321,10 +311,6 @@ def main(argv=None, root=ROOT, api=None, runner=None):
             p.add_argument("--reviewer-summary", help="text for the PR body's reviewer line")
         if name == "review":
             p.add_argument("--max-diff", type=int, default=40000, help="refuse to review a diff larger than this many bytes")
-        if name == "review-post":
-            p.add_argument("--number", type=int, required=True)
-            p.add_argument("--sha", required=True)
-            p.add_argument("--findings-file", required=True)
         if name == "protect":
             p.add_argument("--apply", action="store_true", help="send the payload (otherwise only print it)")
     try:
@@ -332,7 +318,7 @@ def main(argv=None, root=ROOT, api=None, runner=None):
     except SystemExit as ex:
         return 0 if ex.code in (0, None) else 2
     api = api or pr_gh.gh_api
-    fn = {"open": cmd_open, "check": cmd_check, "review-post": cmd_review_post, "protect": cmd_protect}.get(a.cmd)
+    fn = {"open": cmd_open, "check": cmd_check, "protect": cmd_protect}.get(a.cmd)
     if fn:
         return fn(a, root, api)
     return cmd_review(a, root, api, runner)

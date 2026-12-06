@@ -67,10 +67,28 @@ def list_comments(repo, number, api=None):
     return out
 
 
-def latest_marker(comments):
-    """(verdict, sha) of the newest `factory-review:` marker line in the comments, or None."""
+TRUSTED_ASSOC = ("OWNER", "MEMBER")
+
+
+def whoami(api=None):
+    """Login of the authenticated identity (what `pr review` posts as), or ''. A CI job token cannot call /user: then ''."""
+    try:
+        return ((api or gh_api)("GET", "user") or {}).get("login") or ""
+    except (GhUnavailable, GhError, OSError):
+        return ""
+
+
+def trusted(comment, login=""):
+    """Only the posting identity or a repo owner/member counts: arbitrary commenters cannot turn the gate green (TD-031)."""
+    return (bool(login) and (comment.get("user") or {}).get("login") == login) or comment.get("author_association") in TRUSTED_ASSOC
+
+
+def latest_marker(comments, login=""):
+    """(verdict, sha) of the newest `factory-review:` marker line in a trusted author's comments, or None."""
     best = None
     for c in sorted(comments, key=lambda c: (c.get("created_at") or "", c.get("id") or 0)):
+        if not trusted(c, login):
+            continue
         for m in MARKER_RE.finditer(c.get("body") or ""):
             best = (m.group(1), m.group(2).lower())
     return best
@@ -81,24 +99,34 @@ def same_sha(a, b):
     return bool(a and b) and (a.startswith(b) or b.startswith(a))
 
 
-def gate_review(mode, env=None, api=None):
-    """The gate `review` check on a pull_request event: (status, codes, detail), or None off pull_request events (trailers apply).
-    ship at the PR head passes; none -> review-missing; ship at another sha -> review-stale; fix-first at the head always fails.
-    In advisory mode missing/stale only warn in the detail (the template default)."""
+def read_event(env=None):
+    """None off pull_request events; else {number, head, repo} or {error}. Called by gate.py's CLI entry point only: run_gate never
+    reads the environment, so in-process callers (tests inside a CI gate step) stay on trailers."""
     env = os.environ if env is None else env
     if env.get("GITHUB_EVENT_NAME") != "pull_request":
         return None
-    req = mode == "required"
     try:
         with open(env["GITHUB_EVENT_PATH"], encoding="utf-8") as fh:
             ev = json.load(fh)
         pr = ev["pull_request"]
-        number, head = pr["number"], pr["head"]["sha"]
-        repo = (ev.get("repository") or {}).get("full_name") or env.get("GITHUB_REPOSITORY") or ""
+        return {"number": pr["number"], "head": pr["head"]["sha"],
+                "repo": (ev.get("repository") or {}).get("full_name") or env.get("GITHUB_REPOSITORY") or ""}
     except (KeyError, OSError, ValueError, TypeError):
-        return ("fail", ["review-missing"], "cannot read the pull_request event") if req else ("pass", [], "advisory: no pull_request event data")
+        return {"error": "cannot read the pull_request event"}
+
+
+def gate_review(mode, event=None, api=None):
+    """The gate `review` check for a pull_request event dict (read_event): (status, codes, detail), or None without one (trailers apply).
+    ship at the PR head passes; none -> review-missing; ship at another sha -> review-stale; fix-first at the head always fails.
+    In advisory mode missing/stale only warn in the detail (the template default)."""
+    if not event:
+        return None
+    req = mode == "required"
+    if event.get("error"):
+        return ("fail", ["review-missing"], event["error"]) if req else ("pass", [], "advisory: no pull_request event data")
+    number, head, repo = event["number"], event["head"], event["repo"]
     try:
-        mark = latest_marker(list_comments(repo, number, api))
+        mark = latest_marker(list_comments(repo, number, api), whoami(api))
     except (GhUnavailable, GhError, OSError) as ex:
         return ("fail", ["review-missing"], "cannot read PR #%s comments: %s" % (number, ex)) if req else \
             ("pass", [], "advisory: cannot read PR #%s comments (%s)" % (number, ex))
@@ -107,5 +135,5 @@ def gate_review(mode, env=None, api=None):
             return "fail", ["review-fix-first"], "PR #%s: factory-review says fix-first at %s" % (number, head[:7])
         return "pass", [], "PR #%s: factory-review ship at %s" % (number, head[:7])
     code, why = ("review-stale", "the newest factory-review is for %s, the PR head is %s: run `python3 scripts/pr.py review`" % (mark[1][:7], head[:7])) \
-        if mark else ("review-missing", "no factory-review marker on PR #%s: run `python3 scripts/pr.py review`" % number)
+        if mark else ("review-missing", "no trusted factory-review marker on PR #%s: run `python3 scripts/pr.py review`" % number)
     return ("fail", [code], why) if req else ("pass", [], "advisory: " + why)

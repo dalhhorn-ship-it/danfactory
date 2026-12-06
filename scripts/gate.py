@@ -391,7 +391,7 @@ def c_review(ctx):
         return "skip", [], "gate.review is off"
     try:
         import pr_gh  # PR-1: on pull_request events the verdict is the PR's factory-review marker, not a self-asserted trailer
-        pr = pr_gh.gate_review(mode)
+        pr = pr_gh.gate_review(mode, ctx.get("pr_event"))
     except ImportError:  # a project without scripts/pr_gh.py keeps the trailer behaviour
         pr = None
     if pr:
@@ -456,10 +456,10 @@ def is_template(root):
         sys.path.pop(0)
 
 
-def run_gate(root, base=None, only=None):
+def run_gate(root, base=None, only=None, event=None):
     factory, gate = config(root)
     base_sha, base_note = resolve_base(root, gate, base)
-    ctx = {"root": root, "factory": factory, "gate": gate, "base": base_sha, "template": is_template(root)}
+    ctx = {"root": root, "factory": factory, "gate": gate, "base": base_sha, "template": is_template(root), "pr_event": event}
     t_all, checks = time.monotonic(), []
     for cid, fn in CHECKS:
         if only and cid not in only:
@@ -547,7 +547,12 @@ def main(argv=None, root=ROOT):
             return 2
         WRAP = ts.gate_wrap
     try:
-        v = run_gate(root, a.base, only)
+        try:  # the CLI entry point alone reads the CI pull_request event (PR-1); run_gate takes it as an argument
+            import pr_gh
+            event = pr_gh.read_event()
+        except ImportError:
+            event = None
+        v = run_gate(root, a.base, only, event)
     finally:
         WRAP = None
         if ts:

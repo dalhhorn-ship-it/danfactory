@@ -7,12 +7,13 @@ Stdlib only, Python 3.8+."""
 import os
 import re
 
-REVIEW_LINE = re.compile(r"^[ \t]*review:[ \t]*\S", re.I | re.M)
+REVIEW_LINE = re.compile(r"^[ \t]*review:[ \t]*\S", re.I | re.M)  # case-insensitive on purpose: gate.trailers() lowercases keys
+REVIEWER_VAR = re.compile(r"FACTORY_REVIEWER")
 MARKER = re.compile(r"factory-review:", re.I)
 GIT_COMMIT = re.compile(r"\bgit\b[^\n;|&]*\bcommit\b")
 GH_API = re.compile(r"\bgh\b[^\n;|&]*\bapi\b")
 FILE_LIMIT = 256 * 1024
-HOW = "Run `python3 scripts/pr.py review` (an independent, fresh-context reviewer posts the verdict); the builder never writes its own."
+HOW = "(A read-only `gh api ... --jq` that merely contains the marker text trips this too: drop the text or use the Grep tool.) Run `python3 scripts/pr.py review` (an independent, fresh-context reviewer posts the verdict); the builder never writes its own."
 
 
 def is_reviewer(env=None):
@@ -36,7 +37,11 @@ def commit_messages(args, cwd):
         if a == "--":
             break
         val = None
-        if a in ("-m", "--message", "-F", "--file"):
+        if a == "--trailer":
+            val, i, kind = (args[i + 1] if i + 1 < len(args) else ""), i + 1, "m"
+        elif a.startswith("--trailer="):
+            kind, val = "m", a.split("=", 1)[1]
+        elif a in ("-m", "--message", "-F", "--file"):
             val, i = (args[i + 1] if i + 1 < len(args) else ""), i + 1
             kind = "m" if a in ("-m", "--message") else "F"
         elif a.startswith(("--message=", "--file=")):
@@ -45,6 +50,8 @@ def commit_messages(args, cwd):
             for j, ch in enumerate(a[1:], 1):
                 if ch in "mF":
                     kind, val = ch, a[j + 1:]
+                    if ch == "F" and val.startswith("="):
+                        val = val[1:]
                     if not val and i + 1 < len(args):
                         val, i = args[i + 1], i + 1
                     break
@@ -72,6 +79,8 @@ def check_tokens(prog, args, cwd=None, env=None):
             a = args[i]
             if a == "--input" and i + 1 < len(args):
                 texts.append(_read(args[i + 1], cwd))
+            if a.startswith("--input="):
+                texts.append(_read(a.split("=", 1)[1], cwd))
             m = re.match(r"^(?:-[fF]|--(?:raw-)?field)$", a)
             if m and i + 1 < len(args) and "=@" in args[i + 1]:
                 texts.append(_read(args[i + 1].split("=@", 1)[1], cwd))
@@ -90,6 +99,9 @@ def check_text(cmd, env=None):
     mention the words are not blocked."""
     if is_reviewer(env):
         return ""
+    if REVIEWER_VAR.search(cmd):
+        return ("Setting or mentioning FACTORY_REVIEWER in a command is blocked: it is the independent reviewer's process marker, set only by "
+                "scripts/pr.py for its own subprocess. " + HOW)
     for m in HEREDOC_OPEN.finditer(cmd):
         line = cmd[cmd.rfind("\n", 0, m.start()) + 1:m.start()]
         end = re.search(r"^[ \t]*%s[ \t]*$" % re.escape(m.group(2)), cmd[m.end():], re.M)
