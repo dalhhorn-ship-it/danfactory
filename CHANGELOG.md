@@ -6,6 +6,9 @@ Each entry is one capability in plain words, with its backlog ID and links. "Upg
 
 ## [Unreleased]
 
+### Fixed
+- **Template update, found by a real dry run (UPD-1).** When `template.ref` is empty the update now finds the starting template commit itself instead of reporting every file as a conflict; the command it prints for `apply` keeps `--ref`/`--source`; a folder without `factory.json` is refused with a pointer to the adopt-existing path; the list of project-owned files no longer shows files you do not have; a missing version reads "unknown" everywhere.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added

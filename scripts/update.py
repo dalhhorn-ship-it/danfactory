@@ -18,6 +18,7 @@ import difflib
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -80,6 +81,10 @@ def write_factory(root, f):
     with open(os.path.join(root, "factory.json"), "w", encoding="utf-8") as fh:
         json.dump(f, fh, indent=2)
         fh.write("\n")
+
+
+def vname(v):
+    return "v" + v if v else "unknown"
 
 
 def vkey(v):
@@ -209,6 +214,8 @@ class Ctx:
         self.ref = opts.get("ref") or str(t.get("ref") or "")
         self.to = opts.get("to") or ""
         self.note = ""
+        self.resolved = ""
+        self.given_ref = opts.get("ref") or ""
         if not self.source:
             raise UpdateError("factory.json template.source_repo is empty; pass --source")
         try:
@@ -228,11 +235,13 @@ class Ctx:
         if self.ref:
             return self.ref
         listed = tplfiles.read(self.root)
-        if listed:
-            ref, note = template_ref.resolve(self.root, self.source, wanted=listed, exact=False, head="")
+        ref, note = template_ref.resolve(self.root, self.source, wanted=listed or None, exact=False, head="")
+        if SHA_RE.match(ref or ""):
+            self.ref = ref
+            self.resolved = "template.ref was empty; resolved to %s (%s)" % (
+                ref, note or "the upstream commit whose files match your copy's template files")
+        else:
             self.note = note
-            if SHA_RE.match(ref or ""):
-                self.ref = ref
         if not self.ref:
             self.note = self.note or ("template.ref is empty: merge proposals use only the hashes in .factory/template-files.txt. "
                                       "Pass the commit you started from with --ref <sha> for a full plan.")
@@ -299,7 +308,7 @@ def make_plan(ctx, up):
         u = paths[loc]
         row = {"path": loc, "upstream": u, "action": "current", "note": ""}
         if is_owned(loc) or loc in TEMPLATE_ONLY:
-            if u and loc not in TEMPLATE_ONLY and up.old_tree.get(u, ("",))[0] != up.tree[u][0]:
+            if u and loc not in TEMPLATE_ONLY and os.path.isfile(os.path.join(root, loc)) and up.old_tree.get(u, ("",))[0] != up.tree[u][0]:
                 row.update(action="untouched", note="project-owned file, upstream changed it")
                 rows.append(row)
             continue
@@ -376,6 +385,9 @@ def guard(root, out):
     if template_mode(root=root):
         out("this is the danfactory template repo itself; update.py is for projects made from it (nothing to do)")
         return False
+    if not os.path.isfile(os.path.join(root, "factory.json")):
+        raise UpdateError("not a danfactory project (no factory.json): use the adopt-existing path, "
+                          "docs/operating-model/paths/adopt-existing.md")
     return True
 
 
@@ -394,12 +406,11 @@ def cmd_status(root, opts, out=print):
         log = up.text_of("CHANGELOG.md")
     finally:
         up.close()
-    cur = ctx.version or "unknown (before versioning)"
     entries = entries_since(log, ctx.version)
     if new == ctx.ref or (latest and ctx.version and vkey(latest) <= vkey(ctx.version) and not opts.get("ref")):
-        out("template is up to date: v%s%s" % (ctx.version or "?", " (%s)" % new[:10] if new == ctx.ref else ""))
+        out("template is up to date: %s%s" % (vname(ctx.version), " (%s)" % new[:10] if new == ctx.ref else ""))
         return 0
-    out("template: you have v%s, latest is v%s (%s -> %s)" % (cur, latest or "?", (ctx.ref or "no ref")[:10], new[:10]))
+    out("template: you have %s, latest is %s (%s -> %s)" % (vname(ctx.version), vname(latest), (ctx.ref or "no ref")[:10], new[:10]))
     count = sum(len(e[2]) for e in entries)
     out("%d new capabilit%s since your version:" % (count, "y" if count == 1 else "ies"))
     for v, date, bullets in entries:
@@ -426,14 +437,21 @@ def cmd_plan(root, opts, out=print):
         out("plan: offline (%s); nothing changed" % ex)
         return 0
     try:
-        out("plan: v%s -> v%s (%s -> %s); nothing is changed by `plan`" % (ctx.version or "?", up.version() or "?", (ctx.ref or "no ref")[:10], new))
+        out("plan: %s -> %s (%s -> %s); nothing is changed by `plan`" % (vname(ctx.version), vname(up.version()), (ctx.ref or "no ref")[:10], new))
+        if ctx.resolved:
+            out(ctx.resolved)
         if ctx.note:
             out("note: " + ctx.note)
         print_plan(make_plan(ctx, up), out, diff=bool(opts.get("diff")))
         mig = migrations(up, ctx.version, up.version(), list((ctx.factory.get("template") or {}).get("migrated") or []))
         if mig:
             out("migrations that apply will run: " + ", ".join(mig))
-        out("apply exactly this plan with: python3 scripts/update.py apply --to %s" % new)
+        cmd = "python3 scripts/update.py apply"
+        if opts.get("source"):
+            cmd += " --source " + shlex.quote(opts["source"])
+        if ctx.given_ref or (ctx.ref and ctx.ref != str((ctx.factory.get("template") or {}).get("ref") or "")):
+            cmd += " --ref " + ctx.ref
+        out("apply exactly this plan with: %s --to %s" % (cmd, new))
     finally:
         up.close()
     return 0
@@ -483,7 +501,7 @@ def cmd_apply(root, opts, out=print):
         return 0
     try:
         if new == ctx.ref:
-            out("template is up to date: v%s (%s); nothing to apply" % (ctx.version or "?", new[:10]))
+            out("template is up to date: %s (%s); nothing to apply" % (vname(ctx.version), new[:10]))
             return 0
         version = up.version()
         branch = "template-update-" + (version if VER_RE.match(version) else new[:10])
@@ -496,7 +514,9 @@ def cmd_apply(root, opts, out=print):
             orig = start
         if git(["checkout", "-q", "-b", branch], root).returncode:
             raise UpdateError("could not create branch " + branch)
-        out("apply: branch %s, v%s -> v%s" % (branch, ctx.version or "?", version or "?"))
+        out("apply: branch %s, %s -> %s" % (branch, vname(ctx.version), vname(version)))
+        if ctx.resolved:
+            out(ctx.resolved)
         if ctx.note:
             out("note: " + ctx.note)
         try:

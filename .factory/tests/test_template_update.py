@@ -315,6 +315,56 @@ class Plan(Env):
         rc, out, _ = self.run_cmd("plan", "--ref", self.c1)
         self.assertEqual(self.rows(out)["scripts/b.txt"], "conflict")
 
+    def test_empty_ref_is_resolved_and_used_as_the_base(self):
+        f = self.factory()
+        f["template"]["ref"] = ""
+        self.save_factory(f)
+        update.tplfiles.write(self.proj, {p: update.tplfiles.blob_hash(os.path.join(self.proj, p)) for p in
+                                          ("scripts/a.txt", "scripts/gone.txt", "scripts/check.sh", "autonomy/x.py")})
+        g(self.proj, "commit", "-q", "-am", "noref")
+        rc, out, _ = self.run_cmd("plan")
+        self.assertIn("template.ref was empty; resolved to %s" % self.c1, out)
+        self.assertEqual(self.rows(out)["scripts/b.txt"], "conflict")
+        self.assertIn("merge proposal", out)
+        self.assertNotIn("no base version", out)
+        self.assertIn("apply --ref %s --to %s" % (self.c1, self.c2), out)
+
+    def test_hint_keeps_ref_and_source_options(self):
+        _, out, _ = self.run_cmd("plan")
+        self.assertIn("update.py apply --to %s" % self.c2, out)  # ref came from factory.json
+        self.assertNotIn("--ref", out.splitlines()[-1])
+        _, out, _ = self.run_cmd("plan", "--source", self.up, "--ref", self.c1, "--to", self.c2)
+        self.assertIn("apply --source %s --ref %s --to %s" % (self.up, self.c1, self.c2), out)
+
+    def test_no_factory_json_refuses_for_every_command(self):
+        os.remove(os.path.join(self.proj, "factory.json"))
+        for cmd in ("status", "plan", "apply"):
+            rc, out, err = self.run_cmd(cmd)
+            self.assertNotEqual(rc, 0)
+            self.assertIn("not a danfactory project (no factory.json)", err)
+            self.assertIn("adopt-existing", err)
+        self.assertFalse(os.path.exists(os.path.join(self.proj, "factory.json")))
+
+    def test_untouched_list_skips_files_absent_locally(self):
+        _, out, _ = self.run_cmd("plan")
+        r = self.rows(out)
+        self.assertEqual(r["docs/GOAL.md"], "untouched")  # exists here
+        os.remove(os.path.join(self.proj, "docs/BACKLOG.md"))
+        _, out, _ = self.run_cmd("plan")
+        self.assertNotIn("docs/BACKLOG.md", self.rows(out))
+
+    def test_unknown_version_reads_the_same_in_status_and_plan(self):
+        f = self.factory()
+        f["template"]["version"] = ""
+        self.save_factory(f)
+        _, st, _ = self.run_cmd("status")
+        _, pl, _ = self.run_cmd("plan")
+        self.assertIn("you have unknown", st)
+        self.assertIn("plan: unknown ->", pl)
+        for o in (st, pl):
+            self.assertNotIn("vunknown", o)
+            self.assertNotIn("v?", o)
+
     def test_pack_files_of_an_uninstalled_pack_are_not_added(self):
         f = self.factory()
         f["packs"] = {"autonomy": False}
