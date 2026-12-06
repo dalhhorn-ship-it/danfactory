@@ -1,6 +1,6 @@
 # PRD: Template update and changelog
 
-> Status: draft · Owner: product-manager · Backlog: Unplanned / UPD-1
+> Status: approved · 2026-12-06 · by user in chat · Owner: product-manager · Backlog: Unplanned / UPD-1
 
 ## Problem
 Downstream projects (lpdan, productxmachina, minespel) are made from this template and then drift. When the template gains a capability (packs, gates, mission mode) there is no overview of what is new and no safe way to pull it in. The only precedent is a manual port (docs/specs/upstream-from-lpdan-2026-11.md). The user asked (2026-12-06) for a change log plus an easy "run an update".
@@ -59,3 +59,9 @@ S (1) -> M-L (2) -> S (3) -> S (4). Slice 1 first: it makes the history exist an
 1. Version home: `factory.json template.version` (recommended) or a VERSION file?
 2. Hint frequency and source: once a day from a cached `git ls-remote` (recommended) or only when the user runs `status`?
 3. Retroactive entries: write the changelog from the git history back to the first release (recommended, coarse, one entry per milestone) or start from today?
+
+## Decisions (user, 2026-12-06)
+Approved via the question dialog in chat. Open questions not answered separately, so the recommendations stand as defaults:
+1. The template version lives in `factory.json` `template.version`.
+2. The update hint uses a cached `git ls-remote`, at most once a day, offline-safe.
+3. The changelog is written retroactively, coarse, one entry per milestone from git history.

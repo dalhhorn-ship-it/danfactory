@@ -1,6 +1,6 @@
 # PRD: Proposed roadmap as choice points
 
-> Status: draft · Owner: product-manager · Backlog: Unplanned / ROAD-1
+> Status: approved · 2026-12-06 · by user in chat · Owner: product-manager · Backlog: Unplanned / ROAD-1
 
 ## Problem
 The Roadmap tab already shows a build sequence (BACKLOG order, render_roadmap, dashboard-roadmap-v2). But the PM only writes the PRD's own slices; nothing makes it also propose the logical next builds, and proposed-but-undecided items look identical to agreed ones. The user cannot see what the factory suggests next versus what they have said yes to.
@@ -53,3 +53,8 @@ M. Slices: (a) marker and parser, plus the count in --print (S); (b) Roadmap col
 ## Open questions
 1. Should proposed items count in milestone totals? Recommendation: no, exclude until agreed, so progress stays honest.
 2. Should the user be able to say yes to a choice point in the dashboard? Recommendation: no, chat only for now (the dashboard is read-only).
+
+## Decisions (user, 2026-12-06)
+Approved via the question dialog in chat. Open questions not answered separately, so the recommendations stand as defaults:
+1. Proposed `[?]` items do not count in milestone totals until agreed.
+2. Choice points are agreed in chat only; the dashboard stays read-only.
