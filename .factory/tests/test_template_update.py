@@ -329,6 +329,22 @@ class Plan(Env):
         self.assertNotIn("no base version", out)
         self.assertIn("apply --ref %s --to %s" % (self.c1, self.c2), out)
 
+    def test_empty_ref_with_no_matching_commit_is_not_taken_as_the_base(self):
+        f = self.factory()
+        f["template"]["ref"] = ""
+        self.save_factory(f)
+        update.tplfiles.write(self.proj, {"scripts/a.txt": "0" * 40})  # matches no upstream commit
+        g(self.proj, "commit", "-q", "-am", "noref")
+        rc, out, err = self.run_cmd("plan", "--to", self.c1)  # target = what a fallback would guess
+        self.assertNotIn("resolved to", out)
+        self.assertNotIn("up to date", out + err)
+        self.assertIn("could not find your starting template commit", out + err)
+        update.tplfiles.write(self.proj, {})
+        g(self.proj, "commit", "-q", "-am", "nolist")
+        rc, out, err = self.run_cmd("plan", "--to", self.c1)
+        self.assertNotIn("up to date", out + err)
+        self.assertIn("both empty", out + err)
+
     def test_hint_keeps_ref_and_source_options(self):
         _, out, _ = self.run_cmd("plan")
         self.assertIn("update.py apply --to %s" % self.c2, out)  # ref came from factory.json

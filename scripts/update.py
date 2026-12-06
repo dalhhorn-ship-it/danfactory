@@ -235,13 +235,16 @@ class Ctx:
         if self.ref:
             return self.ref
         listed = tplfiles.read(self.root)
-        ref, note = template_ref.resolve(self.root, self.source, wanted=listed or None, exact=False, head="")
-        if SHA_RE.match(ref or ""):
-            self.ref = ref
-            self.resolved = "template.ref was empty; resolved to %s (%s)" % (
-                ref, note or "the upstream commit whose files match your copy's template files")
+        if not listed:  # nothing to match against: resolve could only fall back to the main head ("up to date" would lie)
+            self.note = "template.ref and .factory/template-files.txt are both empty"
+            ref, note = "", ""
         else:
-            self.note = note
+            ref, note = template_ref.resolve(self.root, self.source, wanted=listed, exact=False, head="")
+        if SHA_RE.match(ref or "") and not note:  # a note means a fallback guess (main head), not a match: never use it as the base
+            self.ref = ref
+            self.resolved = "template.ref was empty; resolved to %s (the upstream commit whose files match your copy's template files)" % ref
+        elif note:
+            self.note = "could not find your starting template commit (%s)" % note
         if not self.ref:
             self.note = self.note or ("template.ref is empty: merge proposals use only the hashes in .factory/template-files.txt. "
                                       "Pass the commit you started from with --ref <sha> for a full plan.")
