@@ -1,6 +1,6 @@
 # PRD: Working project name, never "Untitled"
 
-> Status: draft · Owner: product-manager · Backlog: Unplanned / NAME-1
+> Status: approved · 2026-12-06 · by user in chat · Owner: product-manager · Backlog: Unplanned / NAME-1
 
 ## Problem
 The dashboard shows "Untitled project" (title "Untitled project status") whenever `project.name` is empty. The brainstorm skill fills it only at its last step (step 7), so it stays empty during brainstorm and whenever brainstorm is skipped (adopt-existing, mission, PRD written first). Seen on the user's own dashboard, 2026-12-06.
@@ -47,3 +47,7 @@ S. One slice: fallback chain and tests, then the skill and agent instruction edi
 
 ## Open questions
 - Should the working name be echoed once in chat when set ("Working name: X, change any time")? Recommendation: yes, one line, no question.
+
+## Decisions (user, 2026-12-06)
+Approved with "approved" in chat. Open question default: the agent mentions the working name once in chat, as one line, not a question.
+
