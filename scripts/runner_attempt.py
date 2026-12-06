@@ -57,13 +57,14 @@ def gate_reasons(v):
     return ["- gate `%s` [%s]: %s" % (c["id"], ", ".join(c["codes"]), c["detail"][:300]) for c in v["checks"] if c["status"] == "fail"]
 
 
-def run_review(root, cfg, iss, prd, commit, diff, review_model, cap, est, name, row=None):
+def run_review(root, cfg, iss, prd, commit, diff, review_model, cap, est, name, row=None, prompt=None, env_extra=None):
     """The independent, read-only review of `diff` in a fresh checkout of `commit`. Returns (call result with "verdict" added, what was
-    tampered with or None). The cost is booked into row["review_cost_usd"] when a row is given (before any tamper check)."""
+    tampered with or None). The cost is booked into row["review_cost_usd"] when a row is given (before any tamper check).
+    `prompt(nonce)` replaces the issue prompt (scripts/pr.py review reuses this pass for a PR: diff and PRD only)."""
     nonce = secrets.token_hex(8)
     with checkout(root, commit, name) as rtree:
-        rv = call_claude(review_prompt(iss, prd, diff, nonce), review_model, int(cfg["review_turns"]), rtree.path, cfg, S.READ_TOOLS,
-                         max_budget=cap, est=est, reviewer=True)
+        rv = call_claude(prompt(nonce) if prompt else review_prompt(iss, prd, diff, nonce), review_model, int(cfg["review_turns"]), rtree.path, cfg, S.READ_TOOLS,
+                         max_budget=cap, est=est, reviewer=True, env_extra=env_extra)
         if row is not None:
             row["review_cost_usd"] += rv["cost"]
             if rv["estimated"]:

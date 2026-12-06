@@ -3,7 +3,7 @@
 > One approved brief lets the agent build several features without asking again, inside a fenced scope, until it is done or a cap is hit. Design: docs/decisions/0012-mission-autopilot.md. PRD: docs/specs/mission-autopilot.md.
 
 ## What a mission changes
-Normal work needs the user's approval of every PRD (docs/policies/prd-approval.md). A mission replaces that, for in-scope PRDs only, with one approval of a brief: the user's quoted "go". Pushing or merging to main or production stays the user's alone. With no mission, or after it ends, nothing differs from normal work.
+Normal work needs the user's approval of every PRD (docs/policies/prd-approval.md). A mission replaces that, for in-scope PRDs only, with one approval of a brief: the user's quoted "go". Pushing or merging to main or production stays the user's alone. A mission ends with a pull request (`python3 scripts/pr.py open`, docs/policies/pr-steward.md); the agent never merges it. With no mission, or after it ends, nothing differs from normal work.
 
 ## The brief
 The main agent posts it in chat, then stops and waits. Plain words, short:

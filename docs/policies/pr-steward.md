@@ -1,0 +1,20 @@
+# Policy: PR steward (open the PR, independent review, separation of duties)
+
+> PRD: docs/specs/pr-steward.md. Limits and reasons: docs/decisions/0013-pr-steward-limits.md. Built so far: slices 1-3. The steward fix loop (4), approval hint (5) and metrics (6) are not built.
+
+## Commands (`python3 scripts/pr.py`, stdlib, all GitHub calls are REST via `gh api` through one wrapper in `scripts/pr_gh.py`)
+- `open`: after the push. Reuses an open PR for the branch, else one POST to `pulls` (ready for review, not draft). Body: PRD link, backlog ID (`Refs:` trailers), last recorded gate verdict for HEAD, reviewer line; a repo PR template keeps its headings and gets them filled. No gh or no login: prints the manual step, exit 0.
+- `review`: the independent pass. It reuses the runner's reviewer (`runner_attempt.run_review`: fresh detached checkout, read-only tools, `claude -p`, nonce verdict line) with a PR prompt holding only the PRD and the diff `base...head`. The cost goes to `metrics/runner.jsonl` (shared daily budget). It posts ONE PR comment: findings tagged `blocker` / `should-fix` / `nit` (exactly one each), verdict `ship` or `fix-first` (any blocker means fix-first), the footer, and the marker line `factory-review: <verdict> sha=<head sha>`. No valid verdict from the model: nothing is posted.
+- `review-post`: posts a prepared findings file; refuses unless `FACTORY_REVIEWER=1`.
+- `check`: one-shot report of the PR's gate and review state (report only).
+- `protect [--apply]`: prints the branch-protection payload for the base branch (PR required, `gate` required, no force-push or deletion, admins not enforced, no approving review needed) and a plain-language checklist. `--apply` sends the PUT; run it only after the user confirms.
+
+## Separation of duties
+- Builder and steward never write their own verdict. `.claude/hooks/_reviewguard.py` (called from `guard_bash_policy.py`) blocks `git commit` messages with a `Review:` line (-m, -F file, heredoc) and `gh api` calls whose body holds `factory-review:` (inline, `--input`/`-F @file`, heredoc), unless the process has `FACTORY_REVIEWER=1`. `pr.py` sets it only for its own reviewer subprocess (`env_extra` of `call_claude`) and for the posting call.
+- Gate: on `pull_request` events the `review` check ignores trailers and reads the newest `factory-review:` PR comment (`scripts/pr_gh.py`): ship at the PR head sha passes, none is `review-missing`, another sha is `review-stale`, fix-first is `review-fix-first`. Mode follows `factory.json gate.review` (the template stays advisory: missing and stale only warn). See docs/policies/merge-gate.md.
+
+## Honest limits
+One GitHub identity, one machine. The env marker is visible, not unforgeable: a session that edits hooks, sets the variable for a child process, or posts through code the hook cannot read (a script it wrote) can still forge a verdict, and anyone who can comment can post a marker line (TD-028). Hooks and branch rules make that hard and visible; the user's merge click is the final control. True independence needs a second identity or a CI reviewer with a paid key (non-goal, ADR 0013). No hook-block counter exists yet (TD-027).
+
+## Never
+Merge, approve, force-push, or skip tests. `_gitmission.py` keeps blocking `gh pr merge` during a mission.

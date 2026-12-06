@@ -67,7 +67,7 @@ def parse_verdict(text, nonce):
     return None
 
 
-def call_claude(prompt, model, turns, cwd, cfg, tools, max_budget=None, est=0.0, reviewer=False):
+def call_claude(prompt, model, turns, cwd, cfg, tools, max_budget=None, est=0.0, reviewer=False, env_extra=None):
     """One paid call. The cost is always recorded: parsed from the (possibly partial) stream, else the estimate, flagged."""
     tmp = tempfile.mkdtemp(prefix="runner-")
     try:
@@ -75,6 +75,7 @@ def call_claude(prompt, model, turns, cwd, cfg, tools, max_budget=None, est=0.0,
         os.makedirs(home)
         os.makedirs(scratch)
         env = S.scrubbed_env(os.environ, home, scratch)
+        env.update(env_extra or {})  # pr.py review: FACTORY_REVIEWER=1 for this subprocess only
         t0 = time.time()
         try:
             out, rc = S.run_claude(prompt, model, turns, cwd, env, cfg["timeout_s"], tools, max_budget, reviewer)

@@ -389,6 +389,16 @@ def c_review(ctx):
     mode = ctx["gate"].get("review", "advisory")
     if mode == "off":
         return "skip", [], "gate.review is off"
+    try:
+        import pr_gh  # PR-1: on pull_request events the verdict is the PR's factory-review marker, not a self-asserted trailer
+        pr = pr_gh.gate_review(mode)
+    except ImportError:  # a project without scripts/pr_gh.py keeps the trailer behaviour
+        pr = None
+    if pr:
+        if pr[0] == "fail" and pr[1][0] in ("review-missing", "review-stale") and ctx["base"] and \
+                not any(needs_review(ctx["root"], c["sha"]) for c in commits(ctx["root"], ctx["base"])):
+            return "pass", [], "no product commits in range need review"
+        return pr
     if not ctx["base"]:
         return "skip", [], "no base to diff against"
     cs = commits(ctx["root"], ctx["base"])

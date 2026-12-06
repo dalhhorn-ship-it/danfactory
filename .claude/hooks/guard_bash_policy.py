@@ -22,6 +22,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import ROOT, block, read_event  # noqa: E402
+import _reviewguard  # noqa: E402
 from _secretreads import DOTGLOB, GIT_VALUE_GLOBALS, check_secrets, find_check  # noqa: E402
 
 MAX_DEPTH = 8
@@ -124,6 +125,10 @@ def analyze(cmd, depth=0, seen=frozenset(), secrets=True):
             bodies.append("\n".join(m.group(0).split("\n")[1:-1]))
         return ""
 
+    if depth == 0:  # PR-1: heredoc/command-substitution text is dropped below, so scan the raw command once
+        why = _reviewguard.check_text(cmd)
+        if why:
+            block(why)
     cmd = HEREDOC.sub(drop, cmd)
     for body in bodies:
         analyze(body, depth + 1, seen, secrets)
@@ -186,6 +191,9 @@ def inspect(tokens, depth, seen, secrets, envs, top):
     if WRANGLER.match(prog):
         return wrangler(args)
     if prog in ("git", "gh"):
+        why = _reviewguard.check_tokens(prog, args, CWD[0])
+        if why:
+            block(why)
         mission_branch(prog, args)
     if prog == "git":
         return git(args, envs)

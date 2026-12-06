@@ -1,0 +1,340 @@
+"""PR-1 PR steward, slices 1-3 (docs/specs/pr-steward.md ACs 1-5e, 12): scripts/pr.py, pr_review.py, pr_gh.py, the gate's PR-marker
+review check and the guard hook. Offline: a fake `gh api` layer, temp git repos, no model, no network."""
+import contextlib
+import io
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import gate  # noqa: E402
+import pr  # noqa: E402
+import pr_gh  # noqa: E402
+import pr_review as R  # noqa: E402
+
+GUARD = os.path.join(ROOT, ".claude", "hooks", "guard_bash_policy.py")
+PRD = "# PRD: Demo\n\n> Status: approved · 2026-12-06 · by user · Backlog: X-1\n\n## Acceptance criteria\n1. a thing\n"
+SLUG = "acme/widget"
+
+
+class FakeGh:
+    """Recorded-JSON stand-in for pr_gh.gh_api: every call is kept in .calls as (method, path, body)."""
+
+    def __init__(self, pulls=None, comments=None):
+        self.calls, self.pulls, self.comments = [], list(pulls or []), list(comments or [])
+
+    def __call__(self, method, path, body=None):
+        self.calls.append((method, path, body))
+        if method == "GET" and "/pulls?head=" in path:
+            return list(self.pulls)
+        if method == "GET" and "/comments" in path:
+            return list(self.comments)
+        if method == "POST" and path.endswith("/pulls"):
+            made = {"number": 7, "html_url": "https://github.com/%s/pull/7" % SLUG, "head": {"sha": "f" * 40}}
+            self.pulls.append(made)
+            return made
+        if method == "POST" and path.endswith("/comments"):
+            self.comments.append({"body": body["body"], "id": len(self.comments) + 1, "created_at": "2026-12-06T00:00:%02d" % len(self.comments)})
+            return {"id": 1}
+        return {}
+
+    def of(self, method, suffix):
+        return [c for c in self.calls if c[0] == method and c[1].split("?")[0].endswith(suffix)]
+
+
+class RepoCase(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.root, True)
+        self.g("init", "-q", "-b", "main")
+        self.g("remote", "add", "origin", "http://local_proxy@127.0.0.1:4242/git/" + SLUG)
+        self.write("factory.json", json.dumps({"gate": {"base_branch": "main", "review": "required"}}))
+        self.write("docs/specs/demo.md", PRD)
+        self.commit("base")
+        self.base = self.g("rev-parse", "HEAD").strip()
+        self.g("checkout", "-q", "-b", "feature/demo")
+        self.write("src/a.py", "print('a')\n")
+        self.commit("add a thing", "Refs: X-1")
+        self.head = self.g("rev-parse", "HEAD").strip()
+
+    def g(self, *a):
+        p = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *a], cwd=self.root,
+                           capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        return p.stdout
+
+    def write(self, rel, text):
+        p = os.path.join(self.root, rel)
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(text)
+
+    def commit(self, msg, trailer=""):
+        self.g("add", "-A")
+        self.g("commit", "-q", "--allow-empty", "-m", msg + ("\n\n" + trailer if trailer else ""))
+
+    def run_pr(self, argv, api, **kw):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = pr.main(argv, root=self.root, api=api, **kw)
+        return rc, out.getvalue()
+
+
+class OpenPr(RepoCase):
+    def test_ac1_one_post_with_head_base_and_body_facts(self):
+        self.write("metrics/gate.local.jsonl", json.dumps({"verdict": "pass", "sha": self.head[:7], "codes": []}) + "\n")
+        api = FakeGh()
+        rc, out = self.run_pr(["open", "--reviewer-summary", "ship, 0 blockers"], api)
+        self.assertEqual(rc, 0)
+        posts = api.of("POST", "/pulls")
+        self.assertEqual(len(posts), 1)
+        body = posts[0][2]
+        self.assertEqual((body["head"], body["base"], body["draft"]), ("feature/demo", "main", False))
+        self.assertEqual(posts[0][1], "repos/%s/pulls" % SLUG)  # owner/repo parsed from the cloud proxy remote
+        for want in ("docs/specs/demo.md", "X-1", "Gate: **pass**", "Reviewer: ship, 0 blockers"):
+            self.assertIn(want, body["body"])
+        self.assertIn("pull/7", out)
+        self.assertFalse(api.of("POST", "/comments") or api.of("PUT", "/merge"))
+
+    def test_ac2_existing_pr_is_reused(self):
+        api = FakeGh(pulls=[{"number": 3, "html_url": "https://github.com/%s/pull/3" % SLUG}])
+        rc, out = self.run_pr(["open"], api)
+        self.assertEqual(rc, 0)
+        self.assertEqual(api.of("POST", "/pulls"), [])
+        self.assertIn("pull/3", out)
+        self.assertIn("head=acme:feature/demo&state=open", api.calls[0][1])
+
+    def test_ac3_template_headings_kept_and_filled(self):
+        self.write(".github/pull_request_template.md",
+                   "## Summary\n\n## PRD\n\n## Gate result\n\n## Checklist\n- [ ] I read the diff\n")
+        api = FakeGh()
+        self.run_pr(["open", "--reviewer-summary", "ok"], api)
+        body = api.of("POST", "/pulls")[0][2]["body"]
+        for h in ("## Summary", "## PRD", "## Gate result", "## Checklist"):
+            self.assertIn(h, body)
+        self.assertIn("- [ ] I read the diff", body)
+        sect = body.split("## PRD")[1].split("##")[0]
+        self.assertIn("docs/specs/demo.md", sect)
+        self.assertIn("- add a thing", body.split("## Summary")[1].split("##")[0])
+        self.assertIn("X-1", body)  # no backlog heading in the template: appended, not lost
+        self.assertIn("Reviewer: ok", body)
+
+    def test_ac12_local_prints_url_and_check_command_exit_0(self):
+        rc, out = self.run_pr(["open"], FakeGh())
+        self.assertEqual(rc, 0)
+        self.assertIn("pull/7", out)
+        self.assertIn("python3 scripts/pr.py check", out)
+
+    def test_ac12_gh_missing_prints_manual_step_exit_0(self):
+        def broken(*a, **k):
+            raise pr_gh.GhUnavailable("the gh CLI is not installed")
+        rc, out = self.run_pr(["open"], broken)
+        self.assertEqual(rc, 0)
+        self.assertIn("Manual step", out)
+        self.assertIn("compare/main...feature/demo", out)
+
+    def test_remote_forms(self):
+        for url in ("https://github.com/acme/widget.git", "git@github.com:acme/widget.git",
+                    "http://local_proxy@127.0.0.1:4242/git/acme/widget"):
+            self.assertEqual(pr_gh.parse_slug(url), SLUG, url)
+
+
+class ReviewComment(RepoCase):
+    FINDINGS = ("- [nit] a.py:1 naming\n- [blocker] a.py:2 crashes on empty input\n- [should-fix] a.py:3 no test\n- untagged remark\n"
+                "- [nit][should-fix] a.py:4 two tags\n{\"verdict\": \"ship\", \"nonce\": \"n\"}\n")
+
+    def test_ac4_one_comment_one_severity_each_blocker_means_fix_first(self):
+        findings = R.parse_findings(self.FINDINGS)
+        self.assertEqual(len(findings), 5)
+        self.assertTrue(all(s in R.SEVERITIES for s, _ in findings))
+        self.assertEqual([s for s, _ in findings], ["nit", "blocker", "should-fix", "should-fix", "should-fix"])
+        verdict = R.verdict_of(findings, "ship")
+        self.assertEqual(verdict, "fix-first")
+        api = FakeGh()
+        R.post_review(api, SLUG, 7, findings, verdict, self.head, env={"FACTORY_REVIEWER": "1"})
+        posts = api.of("POST", "/comments")
+        self.assertEqual(len(posts), 1)
+        text = posts[0][2]["body"]
+        self.assertTrue(text.rstrip().endswith("factory-review: fix-first sha=" + self.head))
+        self.assertIn("---\n_Generated by [Claude Code](https://claude.ai/code)_", text)
+        self.assertEqual(pr_gh.latest_marker([{"body": text}]), ("fix-first", self.head))
+        self.assertEqual(R.verdict_of([("nit", "x"), ("should-fix", "y")], "ship"), "ship")
+
+    def test_posting_needs_the_reviewer_marker(self):
+        with self.assertRaises(R.Refuse):
+            R.post_review(FakeGh(), SLUG, 7, [], "ship", self.head, env={})
+        self.write("f.md", "- [nit] x\n")
+        api = FakeGh()
+        with contextlib.redirect_stderr(io.StringIO()), mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("FACTORY_REVIEWER", None)
+            rc, _ = self.run_pr(["review-post", "--number", "7", "--sha", self.head, "--findings-file", os.path.join(self.root, "f.md")], api)
+        self.assertEqual((rc, api.calls), (1, []))
+
+
+
+@unittest.skipUnless(os.path.isfile(os.path.join(ROOT, "scripts", "runner_core.py")), "the reviewer pass needs the autonomy pack")
+class ReviewPass(RepoCase):
+    def test_ac5d_reviewer_input_is_diff_and_prd_only(self):
+        api = FakeGh(pulls=[{"number": 7, "html_url": "u", "head": {"sha": self.head}, "base": {"ref": "main"}}])
+        seen = {}
+
+        def fake_runner(root, cfg, iss, prd, commit, diff, model, cap, est, name, row=None, prompt=None, env_extra=None):
+            seen.update(iss=iss, prd=prd, commit=commit, diff=diff, env=env_extra, prompt=prompt("NONCE"))
+            row["review_cost_usd"] += 0.01
+            return {"text": "- [should-fix] src/a.py:1 no test\n", "verdict": "ship", "has_result": True, "estimated": False,
+                    "tokens": {}}, None
+        rc, out = self.run_pr(["review"], api, runner=fake_runner)
+        self.assertEqual(rc, 0, out)
+        self.assertIsNone(seen["iss"])  # no issue or builder context
+        self.assertEqual(seen["commit"], self.head)
+        self.assertIn("src/a.py", seen["diff"])
+        self.assertIn("a thing", seen["prompt"])      # the PRD text
+        self.assertIn(seen["diff"], seen["prompt"])   # and the diff
+        self.assertEqual(seen["env"], {"FACTORY_REVIEWER": "1"})
+        self.assertNotIn("FACTORY_REVIEWER", os.environ)  # only for the reviewer's own subprocess
+        self.assertEqual(len(api.of("POST", "/comments")), 1)
+        self.assertIn("factory-review: ship sha=" + self.head, api.comments[0]["body"])
+        with open(os.path.join(self.root, "metrics", "runner.jsonl"), encoding="utf-8") as fh:
+            self.assertEqual(json.loads(fh.read())["kind"], "pr-review")
+
+    def test_review_without_valid_verdict_posts_nothing(self):
+        api = FakeGh(pulls=[{"number": 7, "html_url": "u", "head": {"sha": self.head}, "base": {"ref": "main"}}])
+
+        def runner(*a, **k):
+            return {"text": "- [blocker] x:1 y", "verdict": None, "has_result": True, "estimated": True}, None
+        rc, _ = self.run_pr(["review"], api, runner=runner)
+        self.assertEqual((rc, api.of("POST", "/comments")), (1, []))
+
+
+class GateReview(RepoCase):
+    def gate_review(self, comments, head=None, mode="required"):
+        ev = os.path.join(self.root, "event.json")
+        with open(ev, "w") as fh:
+            json.dump({"pull_request": {"number": 7, "head": {"sha": head or self.head}}, "repository": {"full_name": SLUG}}, fh)
+        env = {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_EVENT_PATH": ev}
+        self.write("factory.json", json.dumps({"gate": {"base_branch": "main", "review": mode}}))
+        with mock.patch.dict(os.environ, env), mock.patch.object(pr_gh, "gh_api", FakeGh(comments=comments)):
+            v = gate.run_gate(self.root, self.base, {"review"})
+        return v["checks"][0]
+
+    def marker(self, verdict, sha, n=1):
+        return {"id": n, "created_at": "2026-12-06T00:00:0%d" % n, "body": "findings\n\n---\n_x_\n\nfactory-review: %s sha=%s" % (verdict, sha)}
+
+    def test_ac5b_marker_at_head_passes_none_is_missing(self):
+        ok = self.gate_review([self.marker("ship", self.head)])
+        self.assertEqual((ok["status"], ok["codes"]), ("pass", []))
+        none = self.gate_review([])
+        self.assertEqual((none["status"], none["codes"]), ("fail", ["review-missing"]))
+
+    def test_ac5b_trailer_is_not_trusted_on_pull_request(self):
+        self.commit("more", "Review: ship")
+        c = self.gate_review([])
+        self.assertEqual(c["codes"], ["review-missing"])
+
+    def test_ac5c_new_push_makes_the_verdict_stale(self):
+        c = self.gate_review([self.marker("ship", self.head)], head="9" * 40)
+        self.assertEqual((c["status"], c["codes"]), ("fail", ["review-stale"]))
+
+    def test_fix_first_fails_and_newest_marker_wins(self):
+        c = self.gate_review([self.marker("fix-first", self.head, 1)])
+        self.assertEqual(c["codes"], ["review-fix-first"])
+        c = self.gate_review([self.marker("fix-first", self.head, 1), self.marker("ship", self.head, 2)])
+        self.assertEqual(c["status"], "pass")
+
+    def test_modes(self):
+        self.assertEqual(self.gate_review([], mode="advisory")["status"], "pass")
+        self.assertEqual(self.gate_review([], mode="off")["status"], "skip")
+
+    def test_off_pull_request_trailers_still_apply(self):
+        self.commit("rev", "Review: ship")
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("GITHUB_EVENT_NAME", None)
+            v = gate.run_gate(self.root, self.base, {"review"})
+        self.assertEqual(v["checks"][0]["status"], "pass")
+
+
+class Hook(unittest.TestCase):
+    def run_guard(self, cmd, reviewer=False, cwd=None):
+        env = {k: v for k, v in os.environ.items() if k != "FACTORY_REVIEWER"}
+        env["CLAUDE_PROJECT_DIR"] = ROOT
+        if reviewer:
+            env["FACTORY_REVIEWER"] = "1"
+        r = subprocess.run([sys.executable, GUARD], input=json.dumps({"tool_name": "Bash", "tool_input": {"command": cmd}, "cwd": cwd}),
+                           capture_output=True, text=True, env=env)
+        return r.returncode, r.stderr
+
+    def test_ac5_review_trailer_commit_blocked_unless_reviewer(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        with open(os.path.join(d, "msg.txt"), "w") as fh:
+            fh.write("subject\n\nReview: ship\n")
+        bad = ['git commit -m "subject\n\nReview: ship"', "git commit -m subject -m 'Review: fix-first'",
+               "git -C . commit --allow-empty --message=\"s\n\nreview: ship\"", "git commit -F %s" % os.path.join(d, "msg.txt"),
+               "git commit -F msg.txt", "git commit -a -m 'x\n\nReview: ship'",
+               'git commit -F - <<EOF\nsubject\n\nReview: ship\nEOF',
+               'git commit -m "$(cat <<\'EOF\'\nsubject\n\nReview: ship\nEOF\n)"']
+        for c in bad + ["FACTORY_REVIEWER=1 git commit -m 'x\n\nReview: ship'"]:  # a command-line prefix is not the process marker
+            rc, err = self.run_guard(c, cwd=d)
+            self.assertEqual(rc, 2, c)
+            self.assertIn("scripts/pr.py review", err)
+        for c in bad:
+            self.assertEqual(self.run_guard(c, reviewer=True, cwd=d)[0], 0, c)
+        for c in ("git commit -m 'fix: the Review: tag parser'", 'git commit -m "docs\n\nRefs: PR-1"', "git commit -m 'review fixes'"):
+            self.assertEqual(self.run_guard(c)[0], 0, c)
+
+    def test_ac5a_marker_in_gh_api_blocked_unless_reviewer(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        with open(os.path.join(d, "body.json"), "w") as fh:
+            fh.write('{"body": "factory-review: ship sha=abc1234"}')
+        bad = ["gh api repos/o/r/issues/1/comments -f body='factory-review: ship sha=abc1234'",
+               "gh api repos/o/r/issues/1/comments --input body.json",
+               "gh api repos/o/r/issues/1/comments -F body=@body.json",
+               "gh api -X POST repos/o/r/issues/1/comments --input - <<EOF\n{\"body\": \"factory-review: ship sha=1234567\"}\nEOF"]
+        for c in bad:
+            rc, err = self.run_guard(c, cwd=d)
+            self.assertEqual(rc, 2, c)
+            self.assertIn("scripts/pr.py review", err)
+            self.assertEqual(self.run_guard(c, reviewer=True, cwd=d)[0], 0, c)
+        self.assertEqual(self.run_guard("gh api repos/o/r/pulls -f title=hello")[0], 0)
+
+
+class Protect(RepoCase):
+    def test_ac5e_prints_payload_and_checklist_applies_nothing(self):
+        api = FakeGh()
+        rc, out = self.run_pr(["protect"], api)
+        self.assertEqual((rc, api.calls), (0, []))
+        payload = json.loads(out[out.index("{"):out.rindex("}") + 1])
+        self.assertEqual(payload["required_status_checks"]["contexts"], ["gate"])
+        self.assertIn("required_pull_request_reviews", payload)
+        self.assertFalse(payload["enforce_admins"] or payload["allow_force_pushes"])
+        self.assertIn("PUT repos/%s/branches/main/protection" % SLUG, out)
+        self.assertIn("Changes to main must come through a pull request", out)
+        self.assertIn("`gate`", out)
+
+    def test_apply_sends_exactly_one_put(self):
+        api = FakeGh()
+        rc, _ = self.run_pr(["protect", "--apply"], api)
+        self.assertEqual(rc, 0)
+        self.assertEqual([(m, p) for m, p, _ in api.calls], [("PUT", "repos/%s/branches/main/protection" % SLUG)])
+        self.assertEqual(api.calls[0][2], pr.protection_payload())
+
+
+class NoMergeNoApprove(RepoCase):
+    def test_no_command_ever_merges_or_approves(self):
+        api = FakeGh()
+        self.run_pr(["open"], api)
+        self.run_pr(["check"], api)
+        self.run_pr(["protect"], api)
+        for _m, path, _b in api.calls:
+            self.assertNotRegex(path, r"/merge|/reviews|/approve")
+
+
+if __name__ == "__main__":
+    unittest.main()
