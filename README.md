@@ -51,7 +51,7 @@ Lovable specifics are in docs/operating-model/paths/adopt-existing.md. Without p
 
 ### Agents (docs/operating-model/AGENT-ROUTING.md)
 
-The 20 agents are routed by moment and rigor (none to five checkers per task, L0 to L3).
+The 21 agents are routed by moment and rigor (none to five checkers per task, L0 to L3).
 
 | Role | Agents |
 |---|---|
