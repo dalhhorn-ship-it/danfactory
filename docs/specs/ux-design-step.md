@@ -1,6 +1,6 @@
 # PRD: UX design step and mock approval gate
 
-> Status: draft · Owner: product-manager · Backlog: Unplanned / UX-1
+> Status: approved · 2026-12-06 · by user in chat · Owner: product-manager · Backlog: Unplanned / UX-1
 
 ## Problem
 Between an approved PRD and the build there is no design step. For UI work the developer guesses layout, flows and states, and the user only sees the result after code exists. A wrong design experience is found late, when changing it costs the most. (docs/GOAL.md is still the blank template here, so this traces to the template's purpose: less waste per feature, through gates that catch wrong turns before code. Same logic as docs/policies/prd-approval.md.)
@@ -55,3 +55,11 @@ Total M-L; slices S, S, M, M, S-M, S as above. Technical foundation for the firs
 2. **Design system pointer:** add `integrations.design_system` in factory.json? Recommend no for now: pass the path in the designer prompt and name it in the README. Revisit if two projects need it.
 3. **Where approval lives:** README line (recommended, next to the mock) versus the PRD. A PRD line would reopen an approved PRD, so README.
 4. **Enforcement strength:** developer refusal only, or also a check? Recommend refusal now, the check (slice 5) after one real run.
+
+## Decisions (user, 2026-12-06)
+Approved with "approve" in chat. Earlier answers (question dialog): designer required between PM and architect when UI changes; mock approval gate for major UI (new screens, new flows, large redesigns); mock format is a clickable low-fi HTML page as a private Claude artifact link. The open questions were not answered separately, so the recommendations stand as defaults:
+1. Missions: major-UI items park as `[!] parked: mock approval needed` and are listed in the morning report; other items continue.
+2. No `integrations.design_system` field for now; the design-system path goes in the designer's brief and the design README.
+3. Mock approval is recorded in docs/design/<slug>/README.md.
+4. Enforcement: developer refusal first; the guard or gate check (slice 5) only after one real run.
+
