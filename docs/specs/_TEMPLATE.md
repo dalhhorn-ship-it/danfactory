@@ -2,6 +2,8 @@
 
 > Status: draft | approved · YYYY-MM-DD · by user in chat | dropped · Owner: product-manager · Backlog: <milestone / item>
 
+> UI impact: none | minor | major  (major = new screens, new flows or large redesigns: a clickable mock is approved before build, docs/policies/mock-approval.md; minor = small UI tweaks, designer optional; none = no UI)
+
 ## Problem
 _Who has which problem today, and how we know. One paragraph._
 

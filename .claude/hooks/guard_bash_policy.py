@@ -22,6 +22,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import ROOT, block, read_event  # noqa: E402
+import _reviewguard  # noqa: E402
+import _stewardguard  # noqa: E402
 from _secretreads import DOTGLOB, GIT_VALUE_GLOBALS, check_secrets, find_check  # noqa: E402
 
 MAX_DEPTH = 8
@@ -124,6 +126,10 @@ def analyze(cmd, depth=0, seen=frozenset(), secrets=True):
             bodies.append("\n".join(m.group(0).split("\n")[1:-1]))
         return ""
 
+    if depth == 0:  # PR-1: heredoc/command-substitution text is dropped below, so scan the raw command once
+        why = _reviewguard.check_text(cmd)
+        if why:
+            block(why)
     cmd = HEREDOC.sub(drop, cmd)
     for body in bodies:
         analyze(body, depth + 1, seen, secrets)
@@ -186,6 +192,9 @@ def inspect(tokens, depth, seen, secrets, envs, top):
     if WRANGLER.match(prog):
         return wrangler(args)
     if prog in ("git", "gh"):
+        why = _reviewguard.check_tokens(prog, args, CWD[0])
+        if why:
+            block(why)
         mission_branch(prog, args)
     if prog == "git":
         return git(args, envs)
@@ -349,10 +358,12 @@ def is_cfg_hookspath(v):
 
 
 def git(args, envs):
-    i, hookspath, sub, rest = 0, False, None, []
+    i, hookspath, sub, rest, cdir = 0, False, None, [], CWD[0] or ROOT
     while i < len(args):
         a = args[i]
         if a in GIT_VALUE_GLOBALS:
+            if a == "-C" and i + 1 < len(args):  # `git -C dir push`: the push runs in dir (relative to the previous dir)
+                cdir = os.path.join(cdir, args[i + 1])
             if a in ("-c", "--config-env") and i + 1 < len(args) and is_cfg_hookspath(args[i + 1]):
                 hookspath = True
             i += 2
@@ -370,6 +381,9 @@ def git(args, envs):
     if hookspath:
         hooks_block("`-c core.hooksPath=` replaces the hooks directory")
     if sub == "push":
+        why = _stewardguard.check_push(rest, cdir, ROOT)
+        if why:
+            block(why)
         if envs & {"CI", "GITHUB_ACTIONS"}:
             hooks_block("a `CI=`/`GITHUB_ACTIONS=` prefix makes the pre-push hook skip")
         for a in rest:

@@ -51,11 +51,39 @@ TABS = (("overview", "Overview", None), ("roadmap", "Roadmap", None),
         ("missions", "Missions", tab_missions))
 
 
+def resolve_name(project, tmpl, template_name="danfactory", root=ROOT):
+    """Display name, first hit wins: project.name, template mode ("<template> (template)"), GOAL.md H1 (not the
+    placeholder "Goal"), first approved PRD title, prettified repo folder name. Never empty, never "Untitled".
+    Template mode deliberately precedes the GOAL/PRD fallbacks (PRD AC4: the template repo has its own PRDs)."""
+    def rd(rel):
+        try:
+            with open(os.path.join(root, rel), encoding="utf-8") as fh:
+                return fh.read()
+        except OSError:
+            return ""
+    if str(project.get("name") or "").strip():
+        return str(project["name"]).strip()
+    if tmpl:
+        return "%s (template)" % (template_name or "danfactory")
+    m = re.search(r"^#\s+(.+?)\s*$", rd("docs/GOAL.md"), re.M)
+    if m and m.group(1).strip().lower() not in ("goal", "goal.md"):
+        return m.group(1).strip()
+    specs = os.path.join(root, "docs", "specs")
+    for fn in sorted(os.listdir(specs)) if os.path.isdir(specs) else []:
+        if not fn.endswith(".md") or fn.startswith("_"):
+            continue
+        txt = rd("docs/specs/" + fn)
+        t = re.search(r"^#\s+(?:PRD:\s*)?(.+?)\s*$", txt, re.M)
+        if t and re.search(r"^>\s*Status:\s*approved", txt, re.M):
+            return t.group(1).strip()
+    return re.sub(r"[-_.\s]+", " ", os.path.basename(os.path.abspath(root))).strip().title() or "Project"
+
+
 def collect():
     f = metrics.factory()
     backlog = parse_backlog(read("docs/BACKLOG.md"))
     items = [i for m in backlog for i in m["items"]]
-    counts = {s: sum(i["state"] == s for i in items) for s in ("todo", "doing", "blocked", "done", "dropped")}
+    counts = {s: sum(i["state"] == s for i in items) for s in ("todo", "doing", "blocked", "done", "dropped", "proposed")}
     debt = parse_debt(read("docs/TECH-DEBT.md"))
     open_debt = [d for d in debt if d["open"]]
     planned = [m for m in backlog if m["total"]]
@@ -66,7 +94,8 @@ def collect():
     d = {
         "template_mode": tmpl, "template_work": unplanned if tmpl else [],
         "generated": metrics.now(),
-        "project": f.get("project", {}), "phase": f.get("phase", "brainstorm"), "paths": f.get("paths", {}),
+        "project": dict(f.get("project", {}), name=resolve_name(f.get("project", {}), tmpl, (f.get("template") or {}).get("name"))),
+        "phase": f.get("phase", "brainstorm"), "paths": f.get("paths", {}),
         "template": f.get("template", {}), "deploy": f.get("integrations", {}).get("deploy", {}),
         "versions": versions(),
         "progress": {"milestones": backlog, "pct": round(100.0 * sum(m["done"] for m in planned) / total) if total else 0},
@@ -159,6 +188,9 @@ def render_roadmap(rm):
             '<span class="size">%s</span>' % e(c["size"]) if c["size"] else "",
             '<span class="state">%s</span>' % e(c["state"]) if c["state"] in ("doing", "blocked") else ""])
         num = '<span class="seq">%d</span>' % c["seq"] if c["seq"] else '<span class="seq">&#10003;</span>'
+        if c["state"] == "proposed":
+            num = '<span class="seq" aria-hidden="true">&#9670;</span>'
+            badges = '<span class="cp-label">choice point - needs your yes</span>' + badges
         return '<li class="rm-card %s">%s<span class="t">%s</span>%s</li>' % (
             e(c["state"]), num, e(c["title"]), '<span class="b">%s</span>' % badges if badges else "")
 
@@ -181,11 +213,14 @@ def render_roadmap(rm):
             key, "".join(card(x) for x in c["lanes"][key]) or '<li class="muted small">–</li>') for c in cols)
     grid = ('<div class="scroll"><div class="rm" style="--cols:%d"><div class="rm-corner"></div>%s%s</div></div>'
             % (len(cols), head, rows)) if cols else '<p class="muted">Everything planned is done. Add the next milestone to docs/BACKLOG.md.</p>'
+    legend = ('<p class="rm-legend small"><span class="rm-card agreed-key">agreed</span> you said yes (or approved its PRD) '
+              '<span class="rm-card proposed-key">&#9670; choice point</span> proposed by the factory, needs your yes in chat</p>'
+              if rm.get("proposed") else "")
     return ('<div class="card"><h2>Roadmap: proposed sequence</h2>'
             '<p class="muted small">Numbers are the proposed build order across both lanes (1 = next up), following '
             'milestone and item order in docs/BACKLOG.md; the line under a milestone says why. Lanes come from tags; '
-            'open items in docs/TECH-DEBT.md continue the sequence in the foundation lane.</p>%s%s%s</div>'
-            % (nxt, done, grid))
+            'open items in docs/TECH-DEBT.md continue the sequence in the foundation lane.</p>%s%s%s%s</div>'
+            % (legend, nxt, done, grid))
 
 
 def tab_parts(d):
@@ -203,7 +238,7 @@ def tab_parts(d):
 
 def render(d):
     m, v, bl, debt = d["metrics"], d["versions"], d["backlog"], d["debt"]
-    name = d["project"].get("name") or "Untitled project"
+    name = d["project"].get("name") or resolve_name({}, d.get("template_mode"))
     phase_i = PHASES.index(d["phase"]) if d["phase"] in PHASES else len(PHASES) - 1
     steps = "".join('<li class="%s">%s</li>' % ("done" if i < phase_i else "now" if i == phase_i else "", e(p))
                     for i, p in enumerate(PHASES))
@@ -319,7 +354,8 @@ def summary(d):
         "| Version | %s (%s) |" % (md(d["versions"]["current"]), md(d["versions"]["sha"] or "–")),
     ] + ([] if tm else [
         "| Progress | %d%% — %d done, %d doing, %d blocked, %d todo |" % (
-            d["progress"]["pct"], bl["done"], bl["doing"], bl["blocked"], bl["todo"])]) + [
+            d["progress"]["pct"], bl["done"], bl["doing"], bl["blocked"], bl["todo"])]) + (
+        ["| Choice points | %d proposed, need your yes |" % bl["proposed"]] if bl.get("proposed") else []) + [
         "| Tests | %s (budget %ss), pass rate %s |" % (fmt_num(m["test_seconds"], "s", 1), m["test_budget"],
                                                      fmt_num(m["pass_rate"], "%")),
         "| Coverage | %s (min %s%%) |" % (fmt_num(m["coverage"], "%", 1), m["coverage_min"]),

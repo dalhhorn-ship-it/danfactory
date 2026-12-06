@@ -54,7 +54,7 @@ def flat_items(milestones):
     out = []
     for ms in milestones:
         for it in ms.get("items", []):
-            if it.get("state") == "dropped":
+            if it.get("state") in ("dropped", "proposed"):  # choice points are not scheduled work
                 continue
             m = ID_RE.match(it["title"])
             iid = m.group(1) if m else ""

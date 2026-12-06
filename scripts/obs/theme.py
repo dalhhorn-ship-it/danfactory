@@ -164,6 +164,12 @@ tr.grp td { background:var(--layer-accent-01); }
 .rm-cell { list-style:none; margin:0; padding:var(--sp-03); background:var(--layer-01); border:1px dashed var(--border-subtle-01); display:flex; flex-direction:column; gap:var(--sp-03); }
 .rm-card { display:flex; flex-wrap:wrap; align-items:baseline; gap:var(--sp-03); background:var(--layer-02); border-left:3px solid var(--border-interactive); padding:var(--sp-03); font-size:.8125rem; }
 .rm-cell.foundation .rm-card { border-left-color:var(--support-warning); }
+.rm-card.proposed { background:var(--tag-blue-bg); color:var(--tag-blue-text); border:2px dashed var(--border-interactive); border-left-style:dashed; }
+.rm-card.proposed .seq { color:var(--tag-blue-text); }
+.rm-card .cp-label { font-size:.6875rem; line-height:1rem; font-weight:600; color:var(--tag-blue-text); white-space:nowrap; }
+.rm-legend { display:flex; flex-wrap:wrap; gap:var(--sp-03); align-items:center; margin:0 0 var(--sp-04); }
+.rm-legend .rm-card { display:inline-flex; padding:var(--sp-02) var(--sp-03); }
+.rm-legend .proposed-key { background:var(--tag-blue-bg); color:var(--tag-blue-text); border:2px dashed var(--border-interactive); }
 .rm-card .t { flex:1 1 120px; }
 .rm-card .b { display:flex; gap:var(--sp-02); }
 .rm-card .seq, .rm-next .seq { font-variant-numeric:tabular-nums; font-weight:600; color:var(--text-secondary); min-width:1.4em; }

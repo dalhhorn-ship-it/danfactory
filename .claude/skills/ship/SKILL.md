@@ -39,7 +39,8 @@ description: Take software live on Cloudflare via git, without waiting on it. Pu
      route A: the branch name lower-cased with non-alphanumerics → `-` (Workers Builds preview alias; enable Preview URLs on the Worker),
      route B: none (test locally with `wrangler dev`).
      Confirm the real URL once from the first PR's Cloudflare comment/check or build log, then fix the pattern if it differs.
-   - In cloud sessions with a PR: also subscribe to PR activity so CI results wake the session; don't poll.
+   - **Open the PR** right after the push: `python3 scripts/pr.py open` (idempotent: an existing PR for the branch is reused; REST via the gh CLI; body = PRD link, backlog ID, gate verdict, reviewer line, your PR template's headings). Without gh or a login it prints the manual step and exits 0. Then `python3 scripts/pr.py review` for the independent review comment (docs/policies/pr-steward.md). Never merge or approve: merging is the user's click.
+   - In cloud sessions: follow the `pr-steward` skill: subscribe to the PR's activity (`subscribe_pr_activity`) so CI results and comments wake the session; don't poll. Locally, `python3 scripts/pr.py check` reports the PR's gate, review state and the recommended next action once.
 3. When reports arrive: CI red → fix (test-runner reads the logs); preview live → done for this step.
 4. Release: merge to the production branch (only after the PR's checks are green), capture `PUSHED_AT` the same way, launch `deploy-watcher` for `production_url/version` with env `prod`. It records push-to-live time in metrics/history.jsonl, which feeds the dashboard.
 

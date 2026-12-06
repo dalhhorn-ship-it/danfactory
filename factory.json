@@ -4,6 +4,7 @@
     "name": "danfactory",
     "source_repo": "dalhhorn-ship-it/danfactory",
     "ref": "",
+    "version": "1.1.0",
     "decision_tree_version": "1.3.0"
   },
   "packs": {
@@ -11,6 +12,7 @@
   },
   "project": {
     "name": "",
+    "name_status": "",
     "one_liner": ""
   },
   "phase": "brainstorm",
@@ -47,7 +49,7 @@
       "file_lines_warn": 400,
       "file_lines_max": 700,
       "always_loaded_tokens_max": 2500,
-      "agents_max": 20,
+      "agents_max": 22,
       "code_growth_30d_pct_warn": 25,
       "doc_tokens_sections": 1500,
       "doc_tokens_warn": 3000
@@ -55,6 +57,10 @@
   },
   "build": {
     "max_parallel": 3
+  },
+  "pr": {
+    "steward_max_attempts": 3,
+    "body_footer": "\ud83e\udd16 Generated with [Claude Code](https://claude.com/claude-code)"
   },
   "gate": {
     "base_branch": "main",

@@ -23,6 +23,7 @@ INDEX = os.path.join(ROOT, "docs", "INDEX.md")
 GRAPH = os.path.join(ROOT, "docs", "knowledge-graph.json")
 # Agents and skills are omitted: Claude Code already puts their descriptions in context.
 SOURCES = ["CLAUDE.md", "docs/**/*.md"]
+PRD_JUMPS = ("Scope", "Acceptance", "Decisions", "Open questions")  # PRD sections worth a line number
 SECTIONS_TOKENS = 1500  # default for factory.json budgets.size.doc_tokens_sections (chars / 4)
 CURATED_RE = re.compile(r"<!-- curated:start -->\n(.*?)<!-- curated:end -->", re.S)
 DEFAULT_CURATED = """| Question | Go to |
@@ -165,7 +166,9 @@ def render(docs, curated):
             text = d["title"]
         summary = cell(text, 48)  # DOCS-1: the index must stay under the doc budget as docs grow
         if d["tokens"] > limit:
-            secs = ", ".join("%s:%d" % (cell(t, 22), n) for n, lvl, t in d["headings"] if lvl == 2)
+            # PRDs all share the same headings: index only the ones agents jump to (keeps the index under the doc budget)
+            keep = PRD_JUMPS if (d["title"] or "").startswith("PRD:") else ()
+            secs = ", ".join("%s:%d" % (cell(t, 22), n) for n, lvl, t in d["headings"] if lvl == 2 and (not keep or t.startswith(keep)))
             summary += " — sections: " + secs
         out.append("| %s | %d | %s |" % (d["file"], d["lines"], summary))
     return "\n".join(out) + "\n"

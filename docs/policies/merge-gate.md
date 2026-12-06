@@ -19,9 +19,10 @@
 | acceptance | `scripts/acceptance.py run --json` once the suite exists (AUTO-2), else skip | `acceptance-regression`, `test-not-admitted`, `acceptance-error` (also: the suite or script is gone while the baseline lists tests, a collection error, a runner error), `open-prd-questions` (warn), `acceptance-unmapped` (warn) |
 | protected | changed paths matching `gate.protected`; baseline ids removed | `protected-path`, `baseline-shrunk` |
 | prd | product-code commits in range (any path outside `docs/`, `issues/`, `tests/acceptance/`, `metrics/`, `.factory/`, `factory.json`, root `*.md` except CLAUDE.md) need `Refs:` to an item or PRD slug with an approved PRD, `Refs: ISS-n` of an issue whose PRD is approved, or a `PRD-Exempt:` line (`Refs:`/`PRD-Exempt:` count on any line of the message; `.githooks/prepare-commit-msg` adds `Refs: <ID>` when exactly one `[~]` item exists); the detail lists active and expired `.factory/prd-exemption` lines; a PRD approved `by mission <slug>` counts only if the mission was valid and in scope at the commit time, and the detail then notes `covered by mission <slug> (go: "...")` (docs/policies/mission.md) | `no-approved-prd` (fail in `required`, warn in `advisory`), `prd-waiver-active` (warn in every verdict while a quoted `waiver` line dated today exists; a fail stays a fail) |
-| review | `Review:` trailers (last trailer block only) on the non-merge commits in range; commits touching only `docs/`, `metrics/`, root `*.md` or `.factory/HANDOFF.md` need none; advisory mode with unreviewed product commits is a pass ("advisory: no review on N product commit(s)"), required mode fails | `review-missing` (required mode only), `review-fix-first` |
+| review | on `pull_request` events (`GITHUB_EVENT_NAME`, `GITHUB_EVENT_PATH`; CI sets `GH_TOKEN` and job permission `pull-requests: read`): the newest `factory-review: <verdict> sha=<sha>` PR comment (written only by `pr.py review`, docs/policies/pr-steward.md), trailers are ignored; elsewhere `Review:` trailers (last trailer block only) on the non-merge commits in range; commits touching only `docs/`, `metrics/`, root `*.md` or `.factory/HANDOFF.md` need none; advisory mode with unreviewed product commits is a pass ("advisory: no review on N product commit(s)"), required mode fails. PR marker: ship at the PR head sha passes, none is `review-missing`, another sha is `review-stale` (both required mode only, and only when a product commit is in range), fix-first at the head is `review-fix-first` | `review-missing` (required mode only), `review-stale` (required mode only), `review-fix-first` |
 | security | added lines of the diff against base (tracked files, committed plus working tree), plus untracked files for path rules | `secret-in-diff`, `env-file-added`, `unpinned-action`, `pipe-to-shell` |
 | size | `git diff --numstat` against base: product files over `budgets.size.file_lines_max` that the range grew, and product-code growth over `code_growth_30d_pct_warn` in 30 days (never fails; docs/policies/testing-and-metrics.md "Size budgets") | `file-over-size` (warn), `size-growth` (warn) |
+| changelog | template repo only (UPD-1): a range that changes product paths (same definition as `prd`, `evals/` excluded) must also change `CHANGELOG.md`; docs-only and test-only ranges pass; skipped in projects | `changelog-missing` (warn in `advisory`, the default; fail in `required`) |
 
 The `prd` check needs `.claude/hooks/_prd.py` (shared with the write guard); without it the check reports `skip`.
 
@@ -40,7 +41,7 @@ Tests live in `tests/acceptance/<slug>/` (protected path), test id `<slug>/<modu
 - The dashboard Gates tab has an Acceptance coverage block (criteria with an admitted test, passing, open questions, second-reading share, overall spec coverage); `dashboard.py --print` has an Acceptance row.
 
 ## Trailers
-- `Review: ship` or `Review: fix-first`, added by the `reviewer` as a trailer on a commit in the range (an empty commit is fine). The newest one wins.
+- `Review: ship` or `Review: fix-first`, added by the `reviewer` as a trailer on a commit in the range (an empty commit is fine). The newest one wins. Off pull requests only; a hook blocks a builder from writing it (docs/policies/pr-steward.md).
 - `PRD-Exempt: <reason>`: marks a product-code commit as covered by a policy exemption (bug fix restoring approved behaviour, chore, waiver, spike) instead of a `Refs:` to an approved item. Self-asserted and visible in the log; pair it with a dated line in `.factory/prd-exemption` for the write guard.
 - `Acceptance-Change: <slug>`: required on every commit that touches a `gate.protected` path or removes ids from `metrics/acceptance-baseline.json`. `<slug>` must be an approved PRD in docs/specs/ (and, once tests/acceptance/manifest.json exists, listed in its `prds`). Only the `test-writer` writes it; `developer` never edits protected paths.
 
@@ -51,6 +52,7 @@ Tests live in `tests/acceptance/<slug>/` (protected path), test id `<slug>/<modu
 | protected | `["tests/acceptance/**"]` | globs (`**` crosses folders) that need the trailer |
 | prd | required | `off`, `advisory` (an uncovered product commit warns) or `required` (it fails). This template's own factory.json sets `advisory`: it predates the rule, so older history would fail. Projects keep `required`. |
 | review | advisory | `off`, `advisory` (missing review warns) or `required` (missing review fails) |
+| changelog | advisory | `off`, `advisory` or `required`; only read in the template repo |
 | security_ignore | `[".factory/tests/**", "evals/**"]` | globs the security scan skips (fixtures) |
 
 ## Security scan notes

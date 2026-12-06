@@ -389,6 +389,16 @@ def c_review(ctx):
     mode = ctx["gate"].get("review", "advisory")
     if mode == "off":
         return "skip", [], "gate.review is off"
+    try:
+        import pr_gh  # PR-1: on pull_request events the verdict is the PR's factory-review marker, not a self-asserted trailer
+        pr = pr_gh.gate_review(mode, ctx.get("pr_event"))
+    except ImportError:  # a project without scripts/pr_gh.py keeps the trailer behaviour
+        pr = None
+    if pr:
+        if pr[0] == "fail" and pr[1][0] in ("review-missing", "review-stale") and ctx["base"] and \
+                not any(needs_review(ctx["root"], c["sha"]) for c in commits(ctx["root"], ctx["base"])):
+            return "pass", [], "no product commits in range need review"
+        return pr
     if not ctx["base"]:
         return "skip", [], "no base to diff against"
     cs = commits(ctx["root"], ctx["base"])
@@ -407,11 +417,12 @@ def c_review(ctx):
     return "pass", [], "advisory: no review on %d product commit(s)" % n
 
 
-from gate_checks import added_lines, c_prd, c_security, c_size, scan  # noqa: E402,F401  (after the helpers: gate_checks reads them lazily)
+from gate_checks import added_lines, c_changelog, c_prd, c_security, c_size, scan  # noqa: E402,F401  (after the helpers: gate_checks reads them lazily)
 
 CHECKS = (("structure", c_structure), ("build", c_build), ("lint", c_lint), ("tests", c_tests),
           ("coverage", c_coverage), ("acceptance", c_acceptance), ("protected", c_protected),
-          ("prd", c_prd), ("review", c_review), ("security", c_security), ("size", c_size))
+          ("prd", c_prd), ("review", c_review), ("security", c_security), ("size", c_size),
+          ("changelog", c_changelog))
 
 
 # ---------------------------------------------------------------- run
@@ -446,10 +457,10 @@ def is_template(root):
         sys.path.pop(0)
 
 
-def run_gate(root, base=None, only=None):
+def run_gate(root, base=None, only=None, event=None):
     factory, gate = config(root)
     base_sha, base_note = resolve_base(root, gate, base)
-    ctx = {"root": root, "factory": factory, "gate": gate, "base": base_sha, "template": is_template(root)}
+    ctx = {"root": root, "factory": factory, "gate": gate, "base": base_sha, "template": is_template(root), "pr_event": event}
     t_all, checks = time.monotonic(), []
     for cid, fn in CHECKS:
         if only and cid not in only:
@@ -537,7 +548,12 @@ def main(argv=None, root=ROOT):
             return 2
         WRAP = ts.gate_wrap
     try:
-        v = run_gate(root, a.base, only)
+        try:  # the CLI entry point alone reads the CI pull_request event (PR-1); run_gate takes it as an argument
+            import pr_gh
+            event = pr_gh.read_event()
+        except ImportError:
+            event = None
+        v = run_gate(root, a.base, only, event)
     finally:
         WRAP = None
         if ts:

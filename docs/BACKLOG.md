@@ -20,7 +20,7 @@ Roadmap tab: item order here is the proposed sequence (numbered 1..N across both
 - [x] OBS-3 Slice 3: Flow, Cost, Hotspots tabs (L) #feature
 
 ## Milestone: M2 — Agent evals (target: 2026-12-04)
-> Sequence: dates (proposed 2026-11-11, S=1/M=3/L=8 working days, WIP=1): EVAL-3 is estimated 2026-11-26..30 after DASH-3 and DASH-4, target 2026-12-04 includes 4 days of buffer for the push-access block. spike first to test the riskiest assumption (headless runs load hooks and are stable enough), then the CLI-usable core, then the dashboard, then the landing page and LLM-judge. Visualizations next (docs/specs/eval-visualizations.md): EVAL-4 first (library, heatmap, coverage map; highest value per effort, and the runner evidence field it adds tells strong proofs from weak ones), EVAL-5 after (flow diagram; weakest case on danfactory itself, droppable). EVAL-3 stays last, blocked on push access to lpdan. Update 2026-11-11: the landing page part shipped in lpdan (main 37f8f25, "Proven by evals" + public Evals tab); LLM-judge graders remain.
+> Sequence: spike first (riskiest assumption: headless runs load hooks and are stable), then the CLI-usable core, the dashboard, the landing page and LLM-judge. Visualizations next (docs/specs/eval-visualizations.md): EVAL-4 first, EVAL-5 after (droppable). EVAL-3 last, blocked on push access to lpdan. Update 2026-11-11: the landing page shipped in lpdan (main 37f8f25); LLM-judge graders remain.
 - [x] EVAL-1 Agent eval harness slice 1: spike, ~10-task suite, deterministic graders, runner, jsonl, baseline, budget cap (docs/specs/agent-eval-harness.md) (L) #foundation
 - [x] EVAL-2 Agent eval harness slice 2: Evals dashboard card/tab (docs/specs/agent-eval-harness.md) (M) #feature
 - [x] EVAL-4 Eval visualizations slice A: eval library with proof strength, results heatmap, gate coverage map, eval economics (cost vs pass rate per model) (docs/specs/eval-visualizations.md) (M) #feature
@@ -47,6 +47,10 @@ Roadmap tab: item order here is the proposed sequence (numbered 1..N across both
 - [ ] MISSION-6 Optional watchdog resume (opt-in schedule) (docs/specs/mission-autopilot.md) (S) (after: MISSION-2) #foundation
 
 ## Unplanned
+- [~] UPD-1 Template changelog + version, and `scripts/update.py` (status/plan/apply on a branch) so downstream projects pull the latest capabilities (docs/specs/template-update.md) (L; slices S,M-L,S,S; slices 1-3 built, 4 deferred (TD-042); kept [~] until `plan` ran against the real downstream repos, TD-041) #feature
+- [x] ROAD-1 PM always proposes a sequenced list of next builds as `[?]` choice points; Roadmap colours them "needs your yes" (docs/specs/roadmap-choicepoints.md) (M; slices S,S,S) #process
+- [x] NAME-1 Working project name from the first answer or PRD, dashboard never says "Untitled" (docs/specs/project-working-name.md) (S) #process
+- [~] UX-1 UX/UI design step: `ux-ui-designer` agent, `UI impact` PRD field, clickable mock as private artifact, user mock-approval gate for major UI, tester checks against the mock (docs/specs/ux-design-step.md) (M-L; slices S,S,M,M,S-M,S) #process
 - [x] GATE-2 Gate warnings that mean something: Refs anywhere, auto-Refs hook, no review needed for docs/merges, advisory review is info (docs/specs/gate-warning-noise.md) (S) #quality
 - [x] NEW-1 Template ref recorded so the autonomy pack installs in new projects (TD-022) (docs/specs/new-project-readiness.md) (S) #quality
 - [x] NEW-2 Template-owned files and setup items are not project noise (docs/specs/new-project-readiness.md) (S) #quality
@@ -54,6 +58,7 @@ Roadmap tab: item order here is the proposed sequence (numbered 1..N across both
 - [x] FAST-2 Test reliability: flaky parallel tests, TD-021 git config wipe, check back under budget (docs/specs/fast-checks-and-guard-gaps.md) (M) #quality
 - [x] DOCS-1 Docs index-first for all agents, sections indexed for long docs, doc size budget, full docs sync (docs/specs/docs-index-first.md) (M) #process
 - [x] SIZE-2 Autonomy as an optional pack: bootstrap leaves it out, pack.py adds it from a pinned template commit (docs/specs/size-monitoring.md, ADR 0011) (M) (after: SIZE-1) #quality
+- [~] PR-1 PR steward: open the PR after push, post a severity-tagged review, fix failing gate/comments/conflicts on the branch (never merge or approve), observe-only approval hint (docs/specs/pr-steward.md) (L; slices S,S,S-M separation of duties,M,M,S; slices 1-4 done, 5-6 deferred) #process
 - [x] SIZE-3 Split runner.py, acceptance.py, gate.py, dashboard.py, guard_bash_policy.py under the size budget, no behaviour change (docs/specs/size-monitoring.md, ADR 0011) (M) (after: SIZE-2) #quality
 - [x] SIZE-1 Size monitoring: budgets in factory.json, Size block + alerts on the dashboard, gate warns on oversize files and growth (docs/specs/size-monitoring.md) (M) #quality
 - [x] FAST-1 Template checks within the 120 s budget: parallel or split slow set, CI runs everything (docs/specs/fast-checks-and-guard-gaps.md) (M) #quality

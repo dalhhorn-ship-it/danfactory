@@ -32,12 +32,14 @@ DESC="${POS[1]:-}"
 # NEW-2: list the template files (path + blob hash) before anything is rewritten; pruned to the unchanged ones at the end.
 python3 scripts/obs/tplfiles.py snapshot .
 [ -z "$TREF" ] || [[ "$TREF" =~ ^[0-9a-f]{40}$ ]] || { echo "--template-ref must be a full 40-hex commit SHA" >&2; exit 2; }
-python3 - "$NAME" "$DESC" "$TREF" "$AUTONOMY" <<'PY'
+python3 - "${POS[0]:-}" "$DESC" "$TREF" "$AUTONOMY" <<'PY'
 import json, sys
 f = json.load(open("factory.json"))
 f["template"]["ref"] = sys.argv[3]
 f.setdefault("packs", {})["autonomy"] = sys.argv[4] == "1"
 f["project"]["name"], f["project"]["one_liner"] = sys.argv[1], sys.argv[2]
+# confirmed only when the user passed a name; else leave both empty (dashboard falls back to the folder name, agents set a working name)
+f["project"]["name_status"] = "confirmed" if sys.argv[1] else ""
 f["phase"] = "brainstorm"
 json.dump(f, open("factory.json", "w"), indent=2)
 open("factory.json", "a").write("\n")
@@ -53,6 +55,8 @@ if [ ! -f docs/TEMPLATE-GUIDE.md ]; then
 Built from the danfactory template (see docs/TEMPLATE-GUIDE.md). Goal: docs/GOAL.md · How we work: docs/OPERATING-MODEL.md · Status: \`python3 scripts/dashboard.py --open\`.
 MD
 fi
+# The template's CHANGELOG is the template's: the project keeps its own CHANGELOG.md (scripts/update.py reads this copy, UPD-1).
+[ ! -f CHANGELOG.md ] || [ -f docs/TEMPLATE-CHANGELOG.md ] || mv CHANGELOG.md docs/TEMPLATE-CHANGELOG.md
 # Clean records for the new project (TD-017): the template's own backlog, debt, PRDs, ADRs and learnings stay in the
 # template repo (and its git history); they would mislead the dashboard, the PRD gate and the finder here.
 python3 - <<'PY'

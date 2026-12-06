@@ -3,7 +3,7 @@
 > One approved brief lets the agent build several features without asking again, inside a fenced scope, until it is done or a cap is hit. Design: docs/decisions/0012-mission-autopilot.md. PRD: docs/specs/mission-autopilot.md.
 
 ## What a mission changes
-Normal work needs the user's approval of every PRD (docs/policies/prd-approval.md). A mission replaces that, for in-scope PRDs only, with one approval of a brief: the user's quoted "go". Pushing or merging to main or production stays the user's alone. With no mission, or after it ends, nothing differs from normal work.
+Normal work needs the user's approval of every PRD (docs/policies/prd-approval.md). A mission replaces that, for in-scope PRDs only, with one approval of a brief: the user's quoted "go". Pushing or merging to main or production stays the user's alone. A mission ends with a pull request (`python3 scripts/pr.py open`, docs/policies/pr-steward.md); the agent never merges it. With no mission, or after it ends, nothing differs from normal work.
 
 ## The brief
 The main agent posts it in chat, then stops and waits. Plain words, short:
@@ -19,6 +19,7 @@ Only a clear yes to the brief starts it ("go", "ok", "yes", "approve", "build it
 ## Rules
 - The mission file `docs/missions/<slug>.md` records the go, date, scope, caps and milestone. Its header is frozen from the first commit, except `status`. To change scope or caps, start a new mission with a new go.
 - The work list is the backlog milestone named in the header. PRDs are named `<slug>-<feature>`, linked from an item in that milestone, and marked `Status: approved · <date> · by mission <slug>`. Only the first N (feature cap) count.
+- A PRD with `UI impact: major` needs an approved mock (docs/policies/mock-approval.md) that a mission cannot get: park its item `[!] parked: mock approval needed`, list it in the morning report, and carry on with the others, unless the user attached pre-approved mocks to the brief.
 - A PRD outside scope is not approved. Mark its item `[!] ... parked: out of scope` and carry on.
 - Never stop to ask. Write each assumption in the PRD and in the mission's Decision log. Park blocked items `[!]` with a note.
 - The user ends a mission any time by setting `status: stopped`.
