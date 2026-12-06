@@ -51,6 +51,33 @@ TABS = (("overview", "Overview", None), ("roadmap", "Roadmap", None),
         ("missions", "Missions", tab_missions))
 
 
+def resolve_name(project, tmpl, template_name="danfactory", root=ROOT):
+    """Display name, first hit wins: project.name, GOAL.md H1 (not the template placeholder "Goal"), first approved PRD
+    title, template mode ("<template> (template)"), prettified repo folder name. Never empty, never "Untitled"."""
+    def rd(rel):
+        try:
+            with open(os.path.join(root, rel), encoding="utf-8") as fh:
+                return fh.read()
+        except OSError:
+            return ""
+    if str(project.get("name") or "").strip():
+        return str(project["name"]).strip()
+    if tmpl:
+        return "%s (template)" % (template_name or "danfactory")
+    m = re.search(r"^#\s+(.+?)\s*$", rd("docs/GOAL.md"), re.M)
+    if m and m.group(1).strip().lower() not in ("goal", "goal.md"):
+        return m.group(1).strip()
+    specs = os.path.join(root, "docs", "specs")
+    for fn in sorted(os.listdir(specs)) if os.path.isdir(specs) else []:
+        if not fn.endswith(".md") or fn.startswith("_"):
+            continue
+        txt = rd("docs/specs/" + fn)
+        t = re.search(r"^#\s+(?:PRD:\s*)?(.+?)\s*$", txt, re.M)
+        if t and re.search(r"Status:\s*approved", txt):
+            return t.group(1).strip()
+    return re.sub(r"[-_.\s]+", " ", os.path.basename(os.path.abspath(root))).strip().title() or "Project"
+
+
 def collect():
     f = metrics.factory()
     backlog = parse_backlog(read("docs/BACKLOG.md"))
@@ -66,7 +93,8 @@ def collect():
     d = {
         "template_mode": tmpl, "template_work": unplanned if tmpl else [],
         "generated": metrics.now(),
-        "project": f.get("project", {}), "phase": f.get("phase", "brainstorm"), "paths": f.get("paths", {}),
+        "project": dict(f.get("project", {}), name=resolve_name(f.get("project", {}), tmpl, (f.get("template") or {}).get("name"))),
+        "phase": f.get("phase", "brainstorm"), "paths": f.get("paths", {}),
         "template": f.get("template", {}), "deploy": f.get("integrations", {}).get("deploy", {}),
         "versions": versions(),
         "progress": {"milestones": backlog, "pct": round(100.0 * sum(m["done"] for m in planned) / total) if total else 0},
@@ -203,7 +231,7 @@ def tab_parts(d):
 
 def render(d):
     m, v, bl, debt = d["metrics"], d["versions"], d["backlog"], d["debt"]
-    name = d["project"].get("name") or "Untitled project"
+    name = d["project"].get("name") or resolve_name({}, d.get("template_mode"))
     phase_i = PHASES.index(d["phase"]) if d["phase"] in PHASES else len(PHASES) - 1
     steps = "".join('<li class="%s">%s</li>' % ("done" if i < phase_i else "now" if i == phase_i else "", e(p))
                     for i, p in enumerate(PHASES))

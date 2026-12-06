@@ -29,7 +29,7 @@
 | File | Lines | Summary |
 |---|---:|---|
 | CLAUDE.md | 42 | Always-loaded instructions. Keep short and… |
-| docs/BACKLOG.md | 79 | Milestones and work items; the dashboard reads… — sections: Milestone: M0 —…:10, Milestone: M1 —…:15, Milestone: M2 —…:22, Milestone: M3 —…:30, Milestone: M4 —…:40, Unplanned:49 |
+| docs/BACKLOG.md | 82 | Milestones and work items; the dashboard reads… — sections: Milestone: M0 —…:10, Milestone: M1 —…:15, Milestone: M2 —…:22, Milestone: M3 —…:30, Milestone: M4 —…:40, Unplanned:49 |
 | docs/GOAL.md | 30 | The agreed goal for this project. Written by… |
 | docs/OPERATING-MODEL.md | 35 | How this project is built: chosen path(s),… |
 | docs/TECH-DEBT.md | 35 | Known shortcuts and their cost; the dashboard… — sections: Open:7, Resolved:13 |
@@ -46,6 +46,7 @@
 | docs/decisions/0010-release-train-parallel-fixers-learning.md | 38 | 0010 — Release train, parallel fixers,… |
 | docs/decisions/0011-autonomy-pack-and-file-splits.md | 44 | 0011 — Autonomy as an optional pack; split… |
 | docs/decisions/0012-mission-autopilot.md | 94 | 0012 — Mission autopilot: one approved… — sections: Context:5, Options:8, Decision:16, Consequences:87 |
+| docs/decisions/0013-pr-steward-limits.md | 19 | 0013 — PR steward: limits and separation of… |
 | docs/missions/_TEMPLATE.md | 23 | Copy to docs/missions/<slug>.md with `python3… |
 | docs/operating-model/AGENT-ROUTING.md | 99 | Which agent gets involved when. The main agent… — sections: Principles:5, By moment:12, Verification ladder…:45, Tie-breakers…:56, Path rosters…:69, Parallel build:85, Changelog:93 |
 | docs/operating-model/DECISION-TREE.md | 78 | Picks the operating model for a goal. Version… |
@@ -89,11 +90,14 @@
 | docs/specs/gated-autonomy.md | 145 | PRD: Gated autonomy (a path from supervised… — sections: Problem:5, Goal and success…:39, Users and user stories:44, Scope:51, Non-goals:70, Acceptance criteria:78, UX / behaviour notes:99, Risks and assumptions:105, Effort and sequencing:113, Decisions (user,…:138 |
 | docs/specs/mission-autopilot.md | 81 | PRD: Mission autopilot (one approval, then… — sections: Problem:5, Goal and success…:8, Users and user stories:13, Scope:19, Non-goals:29, Acceptance criteria:36, UX / behaviour notes:50, Risks and assumptions:55, Effort and sequencing:63, Open questions:73, Decisions (user,…:78 |
 | docs/specs/new-project-readiness.md | 30 | PRD: New-project readiness |
-| docs/specs/pr-steward.md | 84 | PRD: PR steward (open the PR, review it, keep… — sections: Problem:5, Goal and success…:8, Users and user stories:11, Scope:17, Non-goals:33, Acceptance criteria:41, UX / behaviour notes:61, Risks and assumptions:66, Honest limits:73, Effort and sequencing:76, Open questions:79 |
+| docs/specs/pr-steward.md | 94 | PRD: PR steward (open the PR, review it, keep… — sections: Problem:5, Goal and success…:8, Users and user stories:11, Scope:17, Non-goals:33, Acceptance criteria:41, UX / behaviour notes:61, Risks and assumptions:66, Honest limits:73, Effort and sequencing:76, Open questions:79, Decisions (user,…:86 |
 | docs/specs/prd-write-guard.md | 39 | PRD: PRD write guard (enforce "no approved… |
+| docs/specs/project-working-name.md | 53 | PRD: Working project name, never "Untitled" |
 | docs/specs/push-dashboard-and-debt-nudge.md | 67 | PRD: Push-time dashboard republish and… — sections: Problem:5, Goal and success…:8, Users and user stories:11, Scope:16, Non-goals:23, Acceptance criteria:30, UX / behaviour notes:42, Risks and assumptions:47, Effort and sequencing:54, Open questions:57, Decisions (user,…:63, Spike result…:66 |
+| docs/specs/roadmap-choicepoints.md | 55 | PRD: Proposed roadmap as choice points |
 | docs/specs/roadmap-view-options.md | 90 | PRD: Roadmap view options (6-month timeline,… — sections: Problem:5, Goal and success…:8, Relation to the…:12, Users and user stories:15, Scope:21, Non-goals:30, Acceptance criteria:39, UX / behaviour notes:58, Risks and assumptions:66, Effort and sequencing:74, Open questions:80, Decisions (user,…:89 |
 | docs/specs/security-hardening-audit-1.md | 82 | PRD: Security hardening after audit run-1 — sections: Problem:5, Goal and success…:8, Users and user stories:11, Scope:17, Non-goals:30, Acceptance criteria:37, UX / behaviour notes:53, Risks and assumptions:58, Effort and sequencing:65, Decisions at…:68, Open questions:76 |
 | docs/specs/size-monitoring.md | 49 | PRD: Size monitoring (is the template still… |
 | docs/specs/template-mode.md | 62 | PRD: Template mode (the template repo knows it… |
 | docs/specs/upstream-from-lpdan-2026-11.md | 24 | PRD: Upstream from lpdan: two lost security… |
+| docs/specs/ux-design-step.md | 65 | PRD: UX design step and mock approval gate — sections: Problem:5, Goal and success…:8, Users and user stories:11, Scope:16, Non-goals:25, Acceptance criteria:31, UX / behaviour notes:41, Risks and assumptions:44, Effort and sequencing:50, Open questions:53, Decisions (user,…:59 |

@@ -38,6 +38,7 @@ f = json.load(open("factory.json"))
 f["template"]["ref"] = sys.argv[3]
 f.setdefault("packs", {})["autonomy"] = sys.argv[4] == "1"
 f["project"]["name"], f["project"]["one_liner"] = sys.argv[1], sys.argv[2]
+f["project"]["name_status"] = "confirmed"  # the user chose it
 f["phase"] = "brainstorm"
 json.dump(f, open("factory.json", "w"), indent=2)
 open("factory.json", "a").write("\n")

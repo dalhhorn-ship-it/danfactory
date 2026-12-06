@@ -17,11 +17,12 @@ You are a sharp thinking partner, not a form. Goal: leave with a GOAL.md the use
    - **Risk**: users' data? money? public internet? regulated? — drives security and testing depth.
    - **Lifetime**: one-off, months, years? — drives how much rigor is worth paying for.
    - **Success**: 1–3 measurable acceptance criteria. Non-goals.
+   After the first answer, if `project.name` is empty, set a short working name (1-3 words) with `project.name_status: working` and say it once in one line ("Working name: X, change any time"), no question. Never overwrite a non-empty name.
 3. Push back where useful: challenge scope creep, name the riskiest assumption, offer a smaller first milestone.
 4. Summarise back in ≤10 bullets and ask "is this right?" before writing.
 5. Write `docs/GOAL.md` using its existing headings. Keep it under ~80 lines.
 6. Put the first milestone into `docs/BACKLOG.md` as `## Milestone: M1 — <name>` with its known items.
-7. Set `"phase": "operating-model"` and fill `project.name` / `project.one_liner` in factory.json.
+7. Confirm or replace the working name with the user (one line), then set `"phase": "operating-model"` and fill `project.name` (`name_status: confirmed`) / `project.one_liner` in factory.json.
 8. Tell the user the next step is `choose-path` and offer to start it now.
 
 ## Don't
