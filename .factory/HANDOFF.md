@@ -1,4 +1,4 @@
-# Handoff — 2026-12-06 — PR #3 green; UPD-1 fixes in flight (branch claude/sleepy-bardeen-3khrl7)
+# Handoff — 2026-12-06 — all five features merged on the branch; PR #3 live (branch claude/sleepy-bardeen-3khrl7)
 
 ## Task
 User (PM, Max personal plan; plain language, one recommendation) asked for template features after comparing danfactory with Anthropic's Claude Ship. Five PRDs approved: PR-1 PR steward, UX-1 design step, NAME-1 working name, ROAD-1 roadmap choice points, UPD-1 template update + changelog.
@@ -7,12 +7,13 @@ User (PM, Max personal plan; plain language, one recommendation) asked for templ
 - Merged and pushed on the branch: NAME-1, UX-1 (slice 5 deferred TD-027), PR-1 slices 1-4 + review fixes (8311ca7, TD-033 open), ROAD-1 (bbc55ee). Suite green, check ok.
 - CI was broken since NEW-3 (also on main): a step name with ": " made ci.yml invalid. Fixed in 7763111 + .factory/tests/test_workflow_yaml.py. main stays broken until PR #3 merges.
 - LIVE PR https://github.com/dalhhorn-ship-it/danfactory/pull/3 (approved by the user as a test; never merge it ourselves). Subscribed. CI green at bbc55ee, mergeable clean. `pr.py review` (independent reviewer via claude -p) was started for it.
-- UPD-1: built on branch upd-1-template-update (worktree .claude/worktrees/agent-aaaac2a3cc4e47bb9). Review ship with should-fix items (remove --no-verify retry, cheap session hint, path sanitising, failed migrations, recovery on crash) — the developer is fixing. Then merge (regenerate INDEX on conflict), test, push. UPD-1 stays [~] until a dry-run `plan` against lpdan/productxmachina/minespel (TD-041).
+- UPD-1: slices 1-3 + review fixes merged (4d3880a), CHANGELOG 1.1.0 (f289cdd). Stays [~] until a dry-run `plan` against lpdan/productxmachina/minespel (TD-041); slice 4 deferred (TD-042).
+- `pr.py review` refused PR #3: diff 309 KB > 40 KB limit (TD-032). Offered the user: judge PR #3 manually (features were reviewed one by one) and keep one PR per feature from now on.
 - The user did NOT approve branch protection on main yet.
 - A safety check-in (send_later) fires ~07:27Z for PR #3.
 
 ## Next steps
-1. UPD-1 fixes → merge → push → PR #3 CI.
+1. Wait for PR #3 CI on f289cdd; act per the pr-steward skill.
 2. Act on the PR #3 review comment per the pr-steward skill (fix only blockers/failed gate; cap 3).
 3. Ask the user about branch protection once the steward has proven itself; offer the downstream dry-run.
 
