@@ -55,7 +55,7 @@ The 21 agents are routed by moment and rigor (none to five checkers per task, L0
 
 | Role | Agents |
 |---|---|
-| Plan & design | product-manager, software-architect (Opus), spreadsheet-architect |
+| Plan & design | product-manager, ux-ui-designer, software-architect (Opus), spreadsheet-architect |
 | Build | developer, code-writer, data-builder, test-writer |
 | Cheap helpers (Haiku) | bulk-reader, test-runner, doc-keeper, deploy-watcher, claude-md-compliance-checker |
 | Verify | reviewer, task-completion-validator, code-quality-pragmatist, karen, jenny, ui-comprehensive-tester |
@@ -84,7 +84,7 @@ On-demand skills (`factory.json → integrations.skills`) install with `bash scr
 ## Guard rails, in plain words
 
 - **No approved PRD, no product code.** A PRD is a short written spec you approve in chat. A hook (`guard_prd_write.py`) blocks edits to product files, including writes made through shell commands, until `docs/BACKLOG.md` has an in-progress item linked to an approved PRD. The merge gate repeats the check on every commit (`prd`). Only `bugfix` and `chore` claims are honoured without you; a `waiver` must quote your own words (docs/policies/prd-approval.md).
-- **Small by budget.** `factory.json` `budgets.size` sets limits and the dashboard Size block flags them as warnings, never failures: code files over 400 lines (warn) or 700 (max), CLAUDE.md plus the start note over 2,500 tokens, more than 20 agents, code growth over 25% in 30 days, docs over 3,000 tokens (policies get split by topic; specs and ADRs are records and stay whole, with indexed sections).
+- **Small by budget.** `factory.json` `budgets.size` sets limits and the dashboard Size block flags them as warnings, never failures: code files over 400 lines (warn) or 700 (max), CLAUDE.md plus the start note over 2,500 tokens, more than 22 agents, code growth over 25% in 30 days, docs over 3,000 tokens (policies get split by topic; specs and ADRs are records and stay whole, with indexed sections).
 - **Index first.** Every agent starts from `docs/INDEX.md`, which lists each doc and, for docs over 1,500 tokens, its sections with start lines, so agents read one section, not the whole file. A hook blocks whole reads of files over 350 lines.
 - **Fast checks.** `bash scripts/check.sh` runs the template's tests in parallel worker processes inside the 120 s budget (`budgets.test_seconds`); CI runs the full set. While working, `python3 scripts/metrics.py test --affected` runs only the tests a change touches (30 s budget).
 

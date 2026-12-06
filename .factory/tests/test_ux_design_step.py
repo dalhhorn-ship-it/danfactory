@@ -59,6 +59,9 @@ class UxDesignStep(unittest.TestCase):
         self.assertIn("Mock: approved", t)
         self.assertIn("handoff spec", t)
 
+    def test_template_has_no_approval_token(self):
+        self.assertNotIn("Mock: approved", read("docs/design/_TEMPLATE/README.md"))
+
     def test_designer_never_self_approves(self):
         self.assertIn("Never write the `Mock: approved` line", read(".claude/agents/ux-ui-designer.md"))
 

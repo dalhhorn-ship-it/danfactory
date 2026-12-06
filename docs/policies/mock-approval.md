@@ -15,6 +15,7 @@ Exempt (say so in chat): the exemptions of prd-approval.md apply, and a user wai
 5. Approved (explicit "approve", "go", "build it"): the coordinator records `Mock: approved · YYYY-MM-DD · by user in chat · <artifact link>` in `docs/design/<slug>/README.md`, then acceptance tests and build.
 
 ## Enforcement
+- The approval is a line starting with `Mock: approved` at column 0 of `docs/design/<slug>/README.md`, outside any comment. The template carries no such token.
 - `developer` replies `BLOCKED — no approved mock` for a major-UI PRD whose README has no `Mock: approved` line.
 - The designer never writes the approval line.
 - `ui-comprehensive-tester` tests the built UI against the approved mock and handoff spec and reports deviations.

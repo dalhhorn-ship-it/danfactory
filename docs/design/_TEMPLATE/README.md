@@ -3,8 +3,7 @@
 > PRD: docs/specs/<slug>.md · Design system: <path or "none, foundations proposed below"> · Owner: ux-ui-designer
 
 Mock: pending
-<!-- Coordinator replaces the line above after the user approves in chat:
-Mock: approved · YYYY-MM-DD · by user in chat · <artifact link> -->
+<!-- After the user approves in chat, the coordinator replaces the line above with the approval line defined in docs/policies/mock-approval.md. -->
 
 Artifact link: <private Claude artifact URL, or local path to mock.html>
 

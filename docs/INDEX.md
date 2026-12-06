@@ -49,7 +49,7 @@
 | docs/decisions/0012-mission-autopilot.md | 94 | 0012 — Mission autopilot: one… — sections: Context:5, Options:8, Decision:16, Consequences:87 |
 | docs/decisions/0013-pr-steward-limits.md | 19 | 0013 — PR steward: limits and… |
 | docs/design/README.md | 9 | One folder per UI feature, written… |
-| docs/design/_TEMPLATE/README.md | 29 | PRD: docs/specs/<slug>.md · Design… |
+| docs/design/_TEMPLATE/README.md | 28 | PRD: docs/specs/<slug>.md · Design… |
 | docs/missions/_TEMPLATE.md | 23 | Copy to docs/missions/<slug>.md with… |
 | docs/operating-model/AGENT-ROUTING.md | 102 | Which agent gets involved when. The… — sections: Principles:5, By moment:12, Verification…:46, Tie-breakers…:57, Path rosters…:71, Parallel build:87, Changelog:95 |
 | docs/operating-model/DECISION-TREE.md | 81 | Picks the operating model for a… |
@@ -70,7 +70,7 @@
 | docs/policies/issue-ledger.md | 24 | Failing admitted acceptance tests… |
 | docs/policies/merge-gate.md | 68 | One command, one verdict with reason… — sections: Use:5, Checks, in order:11, Reading a…:30, Acceptance…:33, Trailers:42, Config…:47, Security scan…:56, Issue ledger:61, Honest limits:64 |
 | docs/policies/mission.md | 38 | One approved brief lets the agent… |
-| docs/policies/mock-approval.md | 24 | For major UI work the user clicks… |
+| docs/policies/mock-approval.md | 25 | For major UI work the user clicks… |
 | docs/policies/prd-approval.md | 32 | No feature work starts until the… — sections: When it applies:5, Flow:14, Enforcement:23 |
 | docs/policies/runner-release.md | 20 | Part of the autonomy pack (ADR… |
 | docs/policies/runner-safety.md | 19 | Part of the autonomy pack (ADR… |
